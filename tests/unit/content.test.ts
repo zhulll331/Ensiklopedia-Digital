@@ -1,13 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import {
+  getDefaultChapterCover,
+  getDefaultSiteCover,
+  shouldSkipImageOptimization,
+} from "@/modules/content/media-helpers";
 import {
   isRevisionMutable,
   validatePublishReadiness,
 } from "@/modules/content/publish-gate";
 import {
   getPublicMapAreas,
+  listPublishedChapters,
   listPublishedContents,
   listPublishedSites,
 } from "@/modules/content/repository";
@@ -111,5 +119,67 @@ describe("Isolasi Draf & Proyeksi Peta Umum (SEC-16)", () => {
       expect(area.precision_label).toBe("Perkiraan wilayah umum");
       expect(area.display_zoom_max).toBeLessThanOrEqual(13);
     }
+  });
+});
+
+describe("Logo Minimalis & Aset WebP Kontekstual (Tahap 3)", () => {
+  it("menyediakan seluruh berkas logo minimalis dan 8 aset gambar WebP di public & app icon", () => {
+    const expectedFiles = [
+      "public/images/logos/edmb-logo.svg",
+      "public/images/logos/edmb-logo-light.svg",
+      "src/app/icon.svg",
+      "public/images/banners/hero-slide-menhir-dolmen.webp",
+      "public/images/banners/hero-slide-pelestarian-sd.webp",
+      "public/images/samples/menhir-dan-dolmen-banyuwangi.webp",
+      "public/images/samples/batu-kenong-banyuwangi.webp",
+      "public/images/samples/dolmen-banyuwangi-selatan.webp",
+      "public/images/samples/peta-wilayah-umum-banyuwangi.webp",
+      "public/images/samples/bab-1-zaman-batu-besar.webp",
+      "public/images/samples/bab-3-pelestarian-budaya.webp",
+    ];
+
+    for (const relPath of expectedFiles) {
+      const fullPath = path.join(process.cwd(), relPath);
+      expect(fs.existsSync(fullPath), `${relPath} wajib tersedia`).toBe(true);
+      expect(fs.statSync(fullPath).size).toBeGreaterThan(100);
+    }
+  });
+
+  it("melampirkan cover_media .webp terverifikasi pada bab ensiklopedia dan situs serta mengklasifikasikan optimasi next/image", () => {
+    const chapters = listPublishedChapters();
+    expect(chapters.length).toBeGreaterThanOrEqual(3);
+    for (const ch of chapters) {
+      expect(ch.cover_media?.src).toMatch(/\.webp$/);
+      expect(ch.cover_media?.width).toBeGreaterThan(0);
+    }
+
+    const sites = listPublishedSites();
+    expect(sites.length).toBeGreaterThanOrEqual(3);
+    for (const site of sites) {
+      expect(site.cover_media?.src).toMatch(/\.webp$/);
+      expect(site.cover_media?.height).toBeGreaterThan(0);
+    }
+
+    expect(
+      getDefaultChapterCover("merawat-peninggalan-leluhur-banyuwangi", "Bab 3").src
+    ).toBe("/images/samples/bab-3-pelestarian-budaya.webp");
+    expect(getDefaultSiteCover("Dolmen", "Contoh Dolmen").src).toBe(
+      "/images/samples/dolmen-banyuwangi-selatan.webp"
+    );
+
+    expect(
+      shouldSkipImageOptimization("/images/samples/bab-1-zaman-batu-besar.webp")
+    ).toBe(false);
+    expect(
+      shouldSkipImageOptimization(
+        "https://abcxyz.supabase.co/storage/v1/object/public/media-public/situs.webp"
+      )
+    ).toBe(false);
+    expect(
+      shouldSkipImageOptimization("/images/samples/ilustrasi-menhir-dolmen.svg")
+    ).toBe(true);
+    expect(
+      shouldSkipImageOptimization("https://i.ytimg.com/vi/abc123/hqdefault.jpg")
+    ).toBe(true);
   });
 });

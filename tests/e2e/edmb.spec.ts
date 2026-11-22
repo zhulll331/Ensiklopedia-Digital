@@ -3,19 +3,82 @@ import { expect, test } from "@playwright/test";
 test.describe("Alur Inti EDMB & Keamanan Browser", () => {
   test("halaman publik tidak mengalami overflow horizontal pada viewport aktif", async ({
     page,
+    request,
   }) => {
+    const spriteRes = await request.get("/icons/flaticon-uicons.svg");
+    expect(spriteRes.status()).toBe(200);
+    expect(spriteRes.headers()["content-type"] ?? "").toContain("image/svg+xml");
+
     for (const route of ["/", "/ensiklopedia", "/jelajah-situs", "/media", "/kuis"]) {
       await page.goto(route);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth
       );
       expect(overflow, `Overflow horizontal terdeteksi di ${route}`).toBe(false);
+
+      if (route === "/") {
+        const nextSlideBtn = page.getByRole("button", {
+          name: /Slide berikutnya/i,
+        });
+        const prevSlideBtn = page.getByRole("button", {
+          name: /Slide sebelumnya/i,
+        });
+        const pauseSlideBtn = page.getByRole("button", {
+          name: /Jeda slide/i,
+        });
+        await expect(nextSlideBtn).toBeVisible();
+        await expect(prevSlideBtn).toBeVisible();
+        await expect(pauseSlideBtn).toBeVisible();
+
+        await nextSlideBtn.click();
+        await expect(page.locator("#hero-heading")).toContainText(
+          /Mengenal Batu Tegak Menhir & Meja Batu Dolmen/i
+        );
+        await prevSlideBtn.click();
+        await expect(page.locator("#hero-heading")).toContainText(
+          /Menjelajah Jejak Megalitik Banyuwangi/i
+        );
+
+        await expect(
+          page.locator('use[href="/icons/flaticon-uicons.svg#fi-rr-map-location-track"]')
+        ).toBeAttached();
+        await expect(
+          page.locator('use[href="/icons/flaticon-uicons.svg#fi-rr-book-open-cover"]')
+        ).toBeAttached();
+        await expect(
+          page.locator("footer").getByRole("link", { name: "Flaticon" })
+        ).toBeVisible();
+      }
+
+      if (route === "/" || route === "/ensiklopedia" || route === "/jelajah-situs") {
+        const firstImg = page.locator("main img").first();
+        await expect(firstImg).toBeVisible();
+        await expect
+          .poll(async () => firstImg.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+          .toBeGreaterThan(0);
+      }
     }
   });
 
   test("halaman /tugas menerapkan header no-store, no-referrer, dan CSP ketat", async ({
     page,
   }) => {
+    const externalRequests: string[] = [];
+    page.on("request", (req) => {
+      try {
+        const reqUrl = new URL(req.url());
+        if (
+          (reqUrl.protocol === "http:" || reqUrl.protocol === "https:") &&
+          reqUrl.hostname !== "127.0.0.1" &&
+          reqUrl.hostname !== "localhost"
+        ) {
+          externalRequests.push(req.url());
+        }
+      } catch {
+        // Abaikan skema data:/blob:
+      }
+    });
+
     const response = await page.goto("/tugas");
     expect(response).not.toBeNull();
     const headers = response!.headers();
@@ -27,11 +90,28 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
     expect(headers["content-security-policy"]).not.toContain("youtube-nocookie.com");
     expect(headers["content-security-policy"]).not.toContain("player.vimeo.com");
     expect(headers["content-security-policy"]).not.toContain("drive.google.com");
+    expect(externalRequests).toEqual([]);
   });
 
   test("alur siswa lengkap: kode -> nama -> jawab -> dialog konfirmasi -> kirim -> selesai", async ({
     page,
   }) => {
+    const externalRequests: string[] = [];
+    page.on("request", (req) => {
+      try {
+        const reqUrl = new URL(req.url());
+        if (
+          (reqUrl.protocol === "http:" || reqUrl.protocol === "https:") &&
+          reqUrl.hostname !== "127.0.0.1" &&
+          reqUrl.hostname !== "localhost"
+        ) {
+          externalRequests.push(req.url());
+        }
+      } catch {
+        // Abaikan skema data:/blob:
+      }
+    });
+
     await page.goto("/tugas");
 
     await page.getByLabel(/Kode Tugas/i).fill("EDMB34ABCD");
@@ -42,6 +122,14 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
     await page.getByRole("button", { name: "Mulai Mengerjakan" }).click();
 
     await expect(page.getByText(/Soal 1 dari 5/i)).toBeVisible();
+    const taskIconUse = page
+      .locator('use[href="/icons/flaticon-uicons.svg#fi-rr-arrow-small-right"]')
+      .first();
+    await expect(taskIconUse).toBeAttached();
+    const iconBox = await taskIconUse.locator("xpath=..").boundingBox();
+    expect(iconBox?.width ?? 0).toBeGreaterThan(0);
+    expect(iconBox?.height ?? 0).toBeGreaterThan(0);
+
     await page.locator(".choice-card").first().click();
 
     // Lompat cepat sampai ke layar tinjau (membiarkan 4 soal kosong untuk menguji dialog konfirmasi)
@@ -57,6 +145,7 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
     await expect(page.getByText(/Jawaban Berhasil Dikirim/i)).toBeVisible();
     await page.getByRole("button", { name: /Selesai \/ Ganti Siswa/i }).click();
     await expect(page.getByLabel(/Kode Tugas/i)).toBeVisible();
+    expect(externalRequests).toEqual([]);
   });
 
   test("portal guru menampilkan rekap dan mengisolasi lintas guru", async ({
@@ -260,6 +349,16 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
       "/api/v1/admin/privacy-requests"
     );
     expect([401, 403]).toContain(adminPrivacyGetResp.status());
+
+    const adminTeacherPwdResp = await page.request.post(
+      "/api/v1/admin/teachers/550e8400-e29b-41d4-a716-446655440001/password",
+      {
+        headers: { "X-CSRF-Token": csrfToken },
+        data: { mode: "send_reset_email" },
+      }
+    );
+    expect([401, 403]).toContain(adminTeacherPwdResp.status());
+    expect(adminTeacherPwdResp.headers()["cache-control"]).toContain("no-store");
 
     // 2. Mengakses /admin dan /admin/konten tanpa login mengalihkan ke /admin/masuk tanpa membocorkan draf
     const masukResp = await page.goto("/admin");
@@ -531,6 +630,9 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
     ).toBeVisible();
     await expect(page.getByText(/Ibu Sari/i).first()).toBeVisible();
     await expect(page.getByText(/Ibu Dewi/i).first()).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Kata Sandi/i }).first()
+    ).toBeDisabled();
 
     const overflowTeachers = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth
@@ -609,6 +711,15 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
     await expect(
       page.getByRole("navigation", { name: "Breadcrumbs" })
     ).toContainText("Pengaturan");
+    await expect(
+      page.getByText(/Logo Website \(Minimalis \/ Kustom\)/i)
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Banner Slide Beranda \(1–6 Slide Carousel\)/i)
+    ).toBeVisible();
+    await expect(
+      page.getByText(/4 Kartu Fitur Utama Beranda/i)
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Simpan Pengaturan Situs/i })
     ).toBeDisabled();

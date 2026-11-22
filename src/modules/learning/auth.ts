@@ -1,4 +1,5 @@
 import "server-only";
+import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 import { createAdultSessionSupabaseClient } from "@/lib/server/supabase";
@@ -15,16 +16,40 @@ export const DEMO_TEACHER_COOKIE_NAME = "edmb_teacher_demo";
 
 export async function verifyOriginAndCsrf(request: NextRequest): Promise<void> {
   const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  if (origin && host) {
-    try {
-      const parsedOrigin = new URL(origin);
-      if (parsedOrigin.host !== host) {
-        throw new DomainError(403, "ACTION_NOT_ALLOWED", "Origin permintaan tidak diizinkan.");
+  const referer = request.headers.get("referer");
+  const host =
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host");
+
+  if (host) {
+    if (origin) {
+      try {
+        const parsedOrigin = new URL(origin);
+        if (parsedOrigin.host !== host) {
+          throw new DomainError(
+            403,
+            "ACTION_NOT_ALLOWED",
+            "Origin permintaan tidak diizinkan."
+          );
+        }
+      } catch (err) {
+        if (err instanceof DomainError) throw err;
+        throw new DomainError(403, "ACTION_NOT_ALLOWED", "Origin tidak valid.");
       }
-    } catch (err) {
-      if (err instanceof DomainError) throw err;
-      throw new DomainError(403, "ACTION_NOT_ALLOWED", "Origin tidak valid.");
+    } else if (referer) {
+      try {
+        const parsedReferer = new URL(referer);
+        if (parsedReferer.host !== host) {
+          throw new DomainError(
+            403,
+            "ACTION_NOT_ALLOWED",
+            "Referer permintaan tidak diizinkan."
+          );
+        }
+      } catch (err) {
+        if (err instanceof DomainError) throw err;
+        throw new DomainError(403, "ACTION_NOT_ALLOWED", "Referer tidak valid.");
+      }
     }
   }
 
@@ -32,7 +57,20 @@ export async function verifyOriginAndCsrf(request: NextRequest): Promise<void> {
   const cookieStore = await cookies();
   const cookieToken = cookieStore.get(CSRF_COOKIE_NAME)?.value;
 
-  if (!headerToken || !cookieToken || headerToken !== cookieToken) {
+  if (!headerToken || !cookieToken) {
+    throw new DomainError(
+      403,
+      "ACTION_NOT_ALLOWED",
+      "Token keamanan CSRF tidak valid atau kedaluwarsa. Muat ulang halaman."
+    );
+  }
+
+  const providedBuf = Buffer.from(headerToken, "utf8");
+  const expectedBuf = Buffer.from(cookieToken, "utf8");
+  if (
+    providedBuf.length !== expectedBuf.length ||
+    !timingSafeEqual(providedBuf, expectedBuf)
+  ) {
     throw new DomainError(
       403,
       "ACTION_NOT_ALLOWED",
@@ -60,6 +98,28 @@ export async function getAuthenticatedTeacherId(): Promise<string> {
     if (error || !user) {
       throw new DomainError(401, "AUTH_REQUIRED", "Sesi guru tidak valid.");
     }
+
+    const { data: profile, error: profileErr } = await supabase
+      .schema("app")
+      .from("profiles")
+      .select("role, status")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!profileErr) {
+      if (
+        !profile ||
+        profile.role !== "teacher" ||
+        profile.status !== "active"
+      ) {
+        throw new DomainError(
+          403,
+          "ACTION_NOT_ALLOWED",
+          "Akun ini belum aktif atau tidak memiliki peran guru aktif."
+        );
+      }
+    }
+
     return user.id;
   }
 

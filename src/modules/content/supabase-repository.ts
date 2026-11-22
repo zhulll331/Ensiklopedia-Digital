@@ -1,9 +1,16 @@
 import "server-only";
+import { cache } from "react";
 import {
   createAdultSessionSupabaseClient,
   createPublicSupabaseClient,
 } from "@/lib/server/supabase";
 import { detectExternalMediaPreview } from "@/modules/admin/external-media";
+import {
+  DEFAULT_VIDEO_POSTER_SRC,
+  getDefaultChapterCover,
+  getDefaultSiteCover,
+  type PublicContentMediaPreview,
+} from "./media-helpers";
 import { validatePublishReadiness } from "./publish-gate";
 import type {
   PublicContentSummary,
@@ -72,65 +79,141 @@ function asString(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+const fetchPublishedItemsByKindsCached = cache(
+  async (
+    kindsKey: string
+  ): Promise<SupabaseReadResult<JoinedPublishedItemRow[]>> => {
+    const kinds = kindsKey.split(",") as ContentKind[];
+    const client = createPublicSupabaseClient();
+    if (!client) {
+      return { schemaNotReady: true, data: [] };
+    }
+
+    const { data: items, error: itemsErr } = await client
+      .schema("app")
+      .from("content_items")
+      .select("id, kind, slug, published_revision_id")
+      .in("kind", kinds)
+      .is("archived_at", null)
+      .not("published_revision_id", "is", null);
+
+    if (itemsErr) {
+      if (isSchemaNotReadyError(itemsErr)) {
+        return { schemaNotReady: true, data: [] };
+      }
+      throw new Error(`Gagal membaca konten publik Supabase: ${itemsErr.message}`);
+    }
+
+    const revIds = (items ?? [])
+      .map((item) => item.published_revision_id)
+      .filter((id): id is string => typeof id === "string");
+
+    if (revIds.length === 0) {
+      return { schemaNotReady: false, data: [] };
+    }
+
+    const { data: revs, error: revErr } = await client
+      .schema("app")
+      .from("content_revisions")
+      .select(
+        "id, title, summary, body_json, target_grades, metadata_json, status, published_at"
+      )
+      .in("id", revIds)
+      .eq("status", "published");
+
+    if (revErr) {
+      if (isSchemaNotReadyError(revErr)) {
+        return { schemaNotReady: true, data: [] };
+      }
+      throw new Error(`Gagal membaca revisi publik Supabase: ${revErr.message}`);
+    }
+
+    const revMap = new Map((revs ?? []).map((r) => [r.id, r]));
+    const joined: JoinedPublishedItemRow[] = (items ?? []).map((item) => ({
+      id: item.id,
+      kind: item.kind as ContentKind,
+      slug: item.slug,
+      published_revision_id: item.published_revision_id,
+      revision: item.published_revision_id
+        ? (revMap.get(item.published_revision_id) as JoinedPublishedItemRow["revision"]) ??
+        null
+        : null,
+    }));
+
+    return {
+      schemaNotReady: false,
+      data: joined.filter((j) => j.revision !== null),
+    };
+  }
+);
+
 async function fetchPublishedItemsByKinds(
   kinds: readonly ContentKind[]
 ): Promise<SupabaseReadResult<JoinedPublishedItemRow[]>> {
+  const key = [...kinds].sort().join(",");
+  return fetchPublishedItemsByKindsCached(key);
+}
+
+async function fetchPublishedItemByKindAndSlug(
+  kind: ContentKind,
+  slug: string
+): Promise<SupabaseReadResult<JoinedPublishedItemRow | null>> {
   const client = createPublicSupabaseClient();
   if (!client) {
-    return { schemaNotReady: true, data: [] };
+    return { schemaNotReady: true, data: null };
   }
 
-  const { data: items, error: itemsErr } = await client
+  const { data: item, error: itemErr } = await client
     .schema("app")
     .from("content_items")
     .select("id, kind, slug, published_revision_id")
-    .in("kind", [...kinds])
+    .eq("kind", kind)
+    .eq("slug", slug)
     .is("archived_at", null)
-    .not("published_revision_id", "is", null);
+    .not("published_revision_id", "is", null)
+    .maybeSingle();
 
-  if (itemsErr) {
-    if (isSchemaNotReadyError(itemsErr)) {
-      return { schemaNotReady: true, data: [] };
+  if (itemErr) {
+    if (isSchemaNotReadyError(itemErr)) {
+      return { schemaNotReady: true, data: null };
     }
-    throw new Error(`Gagal membaca konten publik Supabase: ${itemsErr.message}`);
+    throw new Error(`Gagal membaca item publik Supabase: ${itemErr.message}`);
   }
 
-  const revIds = (items ?? [])
-    .map((item) => item.published_revision_id)
-    .filter((id): id is string => typeof id === "string");
-
-  if (revIds.length === 0) {
-    return { schemaNotReady: false, data: [] };
+  if (!item?.published_revision_id) {
+    return { schemaNotReady: false, data: null };
   }
 
-  const { data: revs, error: revErr } = await client
+  const { data: rev, error: revErr } = await client
     .schema("app")
     .from("content_revisions")
-    .select("id, title, summary, body_json, target_grades, metadata_json, status, published_at")
-    .in("id", revIds)
-    .eq("status", "published");
+    .select(
+      "id, title, summary, body_json, target_grades, metadata_json, status, published_at"
+    )
+    .eq("id", item.published_revision_id)
+    .eq("status", "published")
+    .maybeSingle();
 
   if (revErr) {
     if (isSchemaNotReadyError(revErr)) {
-      return { schemaNotReady: true, data: [] };
+      return { schemaNotReady: true, data: null };
     }
     throw new Error(`Gagal membaca revisi publik Supabase: ${revErr.message}`);
   }
 
-  const revMap = new Map((revs ?? []).map((r) => [r.id, r]));
-  const joined: JoinedPublishedItemRow[] = (items ?? []).map((item) => ({
-    id: item.id,
-    kind: item.kind as ContentKind,
-    slug: item.slug,
-    published_revision_id: item.published_revision_id,
-    revision: item.published_revision_id
-      ? (revMap.get(item.published_revision_id) as JoinedPublishedItemRow["revision"]) ?? null
-      : null,
-  }));
+  if (!rev) {
+    return { schemaNotReady: false, data: null };
+  }
 
   return {
     schemaNotReady: false,
-    data: joined.filter((j) => j.revision !== null),
+    data: {
+      id: item.id,
+      kind: item.kind as ContentKind,
+      slug: item.slug,
+      published_revision_id: item.published_revision_id,
+      revision: rev as JoinedPublishedItemRow["revision"],
+    },
   };
 }
 
@@ -140,6 +223,35 @@ async function fetchRevisionSources(revisionIds: string[]): Promise<Map<string, 
   const client = createPublicSupabaseClient();
   if (!client) return out;
 
+  // Satu query relasional terlebih dahulu agar menghemat round-trip ke PostgREST
+  const { data: joinedLinks, error: joinErr } = await client
+    .schema("app")
+    .from("revision_sources")
+    .select(
+      "revision_id, locator, source_id, source_references ( id, citation_text, source_type )"
+    )
+    .in("revision_id", revisionIds);
+
+  if (!joinErr && joinedLinks) {
+    for (const link of joinedLinks) {
+      const refRaw = link.source_references as unknown;
+      const ref = Array.isArray(refRaw)
+        ? (refRaw[0] as { id?: string; citation_text?: string; source_type?: string } | undefined)
+        : (refRaw as { id?: string; citation_text?: string; source_type?: string } | null);
+      if (!ref?.id || !ref.citation_text || !ref.source_type) continue;
+      const list = out.get(link.revision_id) ?? [];
+      list.push({
+        id: ref.id,
+        citation_text: ref.citation_text,
+        source_type: ref.source_type as SampleSource["source_type"],
+        locator: link.locator ?? "",
+      });
+      out.set(link.revision_id, list);
+    }
+    return out;
+  }
+
+  // Fallback 2-step bila relasi FK PostgREST belum terdeteksi cache
   const { data: links } = await client
     .schema("app")
     .from("revision_sources")
@@ -173,6 +285,104 @@ async function fetchRevisionSources(revisionIds: string[]): Promise<Map<string, 
   return out;
 }
 
+async function fetchRevisionPublicMedia(
+  revisionIds: string[]
+): Promise<Map<string, PublicContentMediaPreview[]>> {
+  const out = new Map<string, PublicContentMediaPreview[]>();
+  if (revisionIds.length === 0) return out;
+  const client = createPublicSupabaseClient();
+  if (!client) return out;
+
+  const { data: links, error: linkErr } = await client
+    .schema("app")
+    .from("content_media")
+    .select("revision_id, asset_id, role, alt_text, caption, sort_order")
+    .in("revision_id", revisionIds)
+    .order("sort_order", { ascending: true });
+
+  if (linkErr || !links || links.length === 0) {
+    return out;
+  }
+
+  const assetIds = Array.from(
+    new Set(links.map((l) => l.asset_id).filter(Boolean))
+  );
+  if (assetIds.length === 0) return out;
+
+  const { data: assets, error: assetErr } = await client
+    .schema("app")
+    .from("media_assets")
+    .select(
+      "id, kind, storage_bucket, storage_path, visibility, scan_status, width, height, credit, metadata_scrubbed_at"
+    )
+    .in("id", assetIds)
+    .eq("visibility", "public")
+    .eq("scan_status", "cleared")
+    .not("metadata_scrubbed_at", "is", null)
+    .in("kind", ["image", "illustration"]);
+
+  if (assetErr || !assets || assets.length === 0) {
+    return out;
+  }
+
+  const assetMap = new Map(assets.map((a) => [a.id, a]));
+  for (const link of links) {
+    const asset = assetMap.get(link.asset_id);
+    if (!asset) continue;
+
+    const isExternal =
+      asset.storage_bucket === "external-link" ||
+      asset.storage_path.startsWith("https://");
+    const src = isExternal
+      ? asset.storage_path
+      : asset.storage_path.startsWith("/")
+        ? asset.storage_path
+        : client.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path)
+          .data.publicUrl;
+
+    const list = out.get(link.revision_id) ?? [];
+    list.push({
+      id: asset.id,
+      src,
+      alt_text: link.alt_text || "Media terkurasi situs megalitik Banyuwangi",
+      caption: link.caption || "",
+      credit: asset.credit || "Tim EDMB",
+      badge: asset.kind === "illustration" ? "Ilustrasi" : "Foto",
+      width: asset.width ?? 1200,
+      height: asset.height ?? 900,
+      role: link.role,
+    });
+    out.set(link.revision_id, list);
+  }
+
+  return out;
+}
+
+function pickCoverAndInlineMedia(
+  items: ReadonlyArray<PublicContentMediaPreview>
+): {
+  cover: PublicContentMediaPreview | null;
+  inline: PublicContentMediaPreview[];
+} {
+  if (items.length === 0) {
+    return { cover: null, inline: [] };
+  }
+  const coverIdx = items.findIndex(
+    (item) => item.role === "cover" || item.role === "hero"
+  );
+  const chosenIdx = coverIdx >= 0 ? coverIdx : 0;
+  const cover = items[chosenIdx] ?? null;
+  const inline = items.filter(
+    (item, idx) =>
+      idx !== chosenIdx &&
+      (item.role === "inline" ||
+        item.role === "gallery" ||
+        item.role === "hero" ||
+        item.role === "cover")
+  );
+  return { cover, inline };
+}
+
 function matchesQuery(parts: string[], q?: string): boolean {
   if (!q || !q.trim()) return true;
   const needle = q.trim().toLowerCase();
@@ -187,13 +397,17 @@ export async function listPublishedChaptersSupabase(filters?: {
   if (res.schemaNotReady) return { schemaNotReady: true, data: [] };
 
   const revIds = res.data.map((r) => r.revision!.id);
-  const sourcesMap = await fetchRevisionSources(revIds);
+  const [sourcesMap, mediaMap] = await Promise.all([
+    fetchRevisionSources(revIds),
+    fetchRevisionPublicMedia(revIds),
+  ]);
 
   const chapters: SampleChapterDetail[] = res.data
     .map((row, idx) => {
       const rev = row.revision!;
       const body = rev.body_json ?? {};
       const meta = rev.metadata_json ?? {};
+      const picked = pickCoverAndInlineMedia(mediaMap.get(rev.id) ?? []);
       return {
         id: row.id,
         revision_id: rev.id,
@@ -209,6 +423,8 @@ export async function listPublishedChaptersSupabase(filters?: {
           meta.preservation_note,
           "Peninggalan ini rapuh. Lihat dengan mata, jangan dipindahkan atau dicoret."
         ),
+        cover_media: picked.cover ?? getDefaultChapterCover(row.slug, rev.title),
+        inline_media: picked.inline,
         sources: sourcesMap.get(rev.id) ?? [],
         status: "published" as const,
         is_sample_seed: true as const,
@@ -232,51 +448,39 @@ export async function getPublishedChapterBySlugSupabase(
   };
 }
 
-export async function listPublishedSitesSupabase(filters?: {
-  type?: string;
-  area?: string;
-  grade?: 3 | 4;
-  q?: string;
-}): Promise<SupabaseReadResult<SampleSiteDetail[]>> {
-  const res = await fetchPublishedItemsByKinds(["site"]);
-  if (res.schemaNotReady) return { schemaNotReady: true, data: [] };
+async function hydrateSiteRows(
+  rows: ReadonlyArray<JoinedPublishedItemRow>
+): Promise<SampleSiteDetail[]> {
   const client = createPublicSupabaseClient();
-  if (!client || res.data.length === 0) {
-    return { schemaNotReady: false, data: [] };
+  if (!client || rows.length === 0) {
+    return [];
   }
 
-  const revIds = res.data.map((r) => r.revision!.id);
-  const [{ data: locs }, { data: mediaLinks }, sourcesMap] = await Promise.all([
+  const revIds = rows.map((r) => r.revision!.id);
+  const [{ data: locs }, mediaMap, sourcesMap] = await Promise.all([
     client
       .schema("app")
       .from("site_public_locations")
       .select("revision_id, area_label, display_lat, display_lon, precision_label, display_zoom_max")
       .in("revision_id", revIds),
-    client
-      .schema("app")
-      .from("content_media")
-      .select("revision_id, asset_id, sort_order")
-      .in("revision_id", revIds)
-      .order("sort_order", { ascending: true }),
+    fetchRevisionPublicMedia(revIds),
     fetchRevisionSources(revIds),
   ]);
 
   const locMap = new Map((locs ?? []).map((l) => [l.revision_id, l]));
-  const mediaMap = new Map<string, string>();
-  for (const ml of mediaLinks ?? []) {
-    if (!mediaMap.has(ml.revision_id)) {
-      mediaMap.set(ml.revision_id, ml.asset_id);
-    }
-  }
 
-  const sites: SampleSiteDetail[] = res.data
+  return rows
     .filter((row) => locMap.has(row.revision!.id))
     .map((row) => {
       const rev = row.revision!;
       const body = rev.body_json ?? {};
       const meta = rev.metadata_json ?? {};
       const loc = locMap.get(rev.id)!;
-      const heritageType = asString(meta.heritage_type, "Menhir") as SampleSiteDetail["heritage_type"];
+      const heritageType = asString(
+        meta.heritage_type,
+        "Menhir"
+      ) as SampleSiteDetail["heritage_type"];
+      const picked = pickCoverAndInlineMedia(mediaMap.get(rev.id) ?? []);
 
       return {
         id: row.id,
@@ -299,12 +503,26 @@ export async function listPublishedSitesSupabase(filters?: {
           precision_label: loc.precision_label,
           display_zoom_max: loc.display_zoom_max,
         },
-        media_id: mediaMap.get(rev.id) ?? "",
+        media_id: picked.cover?.id ?? "",
+        cover_media: picked.cover ?? getDefaultSiteCover(heritageType, rev.title),
         sources: sourcesMap.get(rev.id) ?? [],
         status: "published" as const,
         is_sample_seed: true as const,
       };
-    })
+    });
+}
+
+export async function listPublishedSitesSupabase(filters?: {
+  type?: string;
+  area?: string;
+  grade?: 3 | 4;
+  q?: string;
+}): Promise<SupabaseReadResult<SampleSiteDetail[]>> {
+  const res = await fetchPublishedItemsByKinds(["site"]);
+  if (res.schemaNotReady) return { schemaNotReady: true, data: [] };
+
+  const hydrated = await hydrateSiteRows(res.data);
+  const sites = hydrated
     .filter(
       (s) =>
         !filters?.type ||
@@ -328,11 +546,14 @@ export async function listPublishedSitesSupabase(filters?: {
 export async function getPublishedSiteBySlugSupabase(
   slug: string
 ): Promise<SupabaseReadResult<SampleSiteDetail | null>> {
-  const res = await listPublishedSitesSupabase();
-  if (res.schemaNotReady) return { schemaNotReady: true, data: null };
+  const single = await fetchPublishedItemByKindAndSlug("site", slug);
+  if (single.schemaNotReady) return { schemaNotReady: true, data: null };
+  if (!single.data) return { schemaNotReady: false, data: null };
+
+  const hydrated = await hydrateSiteRows([single.data]);
   return {
     schemaNotReady: false,
-    data: res.data.find((s) => s.slug === slug) ?? null,
+    data: hydrated[0] ?? null,
   };
 }
 
@@ -380,10 +601,10 @@ export async function listClearedGalleryMediaSupabase(): Promise<
   const { data: links } =
     ids.length > 0
       ? await client
-          .schema("app")
-          .from("content_media")
-          .select("asset_id, alt_text, caption")
-          .in("asset_id", ids)
+        .schema("app")
+        .from("content_media")
+        .select("asset_id, alt_text, caption")
+        .in("asset_id", ids)
       : { data: [] };
 
   const metaMap = new Map((links ?? []).map((l) => [l.asset_id, l]));
@@ -395,7 +616,7 @@ export async function listClearedGalleryMediaSupabase(): Promise<
     const resolvedSrc = isExternal
       ? a.storage_path
       : client.storage.from(a.storage_bucket).getPublicUrl(a.storage_path).data
-          .publicUrl;
+        .publicUrl;
     return {
       id: a.id,
       title: link?.caption || (isExternal ? "Media Tautan Terkurasi" : "Media Terkurasi"),
@@ -439,21 +660,21 @@ export async function listPublishedVideosSupabase(): Promise<
   const [{ data: mediaLinks }, { data: publicVideoAssets }] = await Promise.all([
     client && revIds.length > 0
       ? client
-          .schema("app")
-          .from("content_media")
-          .select("revision_id, asset_id, role, sort_order")
-          .in("revision_id", revIds)
-          .order("sort_order", { ascending: true })
+        .schema("app")
+        .from("content_media")
+        .select("revision_id, asset_id, role, sort_order")
+        .in("revision_id", revIds)
+        .order("sort_order", { ascending: true })
       : Promise.resolve({ data: [] as Array<{ revision_id: string; asset_id: string; role: string; sort_order: number }> }),
     client
       ? client
-          .schema("app")
-          .from("media_assets")
-          .select("id, kind, storage_bucket, storage_path, credit, license, scan_status, metadata_scrubbed_at")
-          .eq("visibility", "public")
-          .eq("scan_status", "cleared")
-          .not("metadata_scrubbed_at", "is", null)
-          .eq("kind", "video")
+        .schema("app")
+        .from("media_assets")
+        .select("id, kind, storage_bucket, storage_path, credit, license, scan_status, metadata_scrubbed_at")
+        .eq("visibility", "public")
+        .eq("scan_status", "cleared")
+        .not("metadata_scrubbed_at", "is", null)
+        .eq("kind", "video")
       : Promise.resolve({ data: [] as Array<{ id: string; kind: string; storage_bucket: string; storage_path: string; credit: string; license: string }> }),
   ]);
 
@@ -469,7 +690,7 @@ export async function listPublishedVideosSupabase(): Promise<
     }
     return client
       ? client.storage.from(asset.storage_bucket).getPublicUrl(asset.storage_path)
-          .data.publicUrl
+        .data.publicUrl
       : asset.storage_path;
   };
 
@@ -502,19 +723,19 @@ export async function listPublishedVideosSupabase(): Promise<
       target_grades: asGrades(rev.target_grades),
       poster_src: asString(
         meta.poster_src,
-        previewMeta?.posterUrl ?? "/images/samples/ilustrasi-menhir-dolmen.svg"
+        previewMeta?.posterUrl ?? DEFAULT_VIDEO_POSTER_SRC
       ),
       poster_alt: asString(meta.poster_alt, rev.title),
       transcript: asStringArray(body.transcript),
       captions_available: Boolean(meta.captions_available),
       ...(resolvedVideoUrl
         ? {
-            video_url: resolvedVideoUrl,
-            source_kind:
-              linkedAsset?.storage_bucket === "media-public"
-                ? ("uploaded" as const)
-                : ("external" as const),
-          }
+          video_url: resolvedVideoUrl,
+          source_kind:
+            linkedAsset?.storage_bucket === "media-public"
+              ? ("uploaded" as const)
+              : ("external" as const),
+        }
         : {}),
       status: "published" as const,
     };
@@ -535,8 +756,7 @@ export async function listPublishedVideosSupabase(): Promise<
         : `Video unggahan terkurasi • Lisensi: ${asset.license || "Internal EDMB"}`,
       duration_label: preview.providerLabel,
       target_grades: [3, 4],
-      poster_src:
-        preview.posterUrl ?? "/images/samples/ilustrasi-menhir-dolmen.svg",
+      poster_src: preview.posterUrl ?? DEFAULT_VIDEO_POSTER_SRC,
       poster_alt: asset.credit
         ? `Poster video oleh ${asset.credit}`
         : "Poster video edukasi megalitik Banyuwangi",
@@ -726,10 +946,10 @@ export async function listAdminRevisionsSupabase(): Promise<
   const { data: assets } =
     assetIds.length > 0
       ? await admin
-          .schema("app")
-          .from("media_assets")
-          .select("id, scan_status, metadata_scrubbed_at")
-          .in("id", assetIds)
+        .schema("app")
+        .from("media_assets")
+        .select("id, scan_status, metadata_scrubbed_at")
+        .in("id", assetIds)
       : { data: [] };
 
   const itemMap = new Map((items ?? []).map((i) => [i.id, i]));

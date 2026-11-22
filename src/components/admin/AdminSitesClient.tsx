@@ -13,7 +13,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
 import {
   BANYUWANGI_AREA_PRESETS,
@@ -454,7 +454,7 @@ export function AdminSitesClient({
         </div>
 
         <Link href="/jelajah-situs" className="btn-secondary min-h-11 text-xs">
-          <ExternalLink size={15} strokeWidth={1.75} aria-hidden="true" />
+          <ExternalLink size={15} aria-hidden="true" />
           Lihat Peta Publik
         </Link>
       </header>
@@ -463,7 +463,6 @@ export function AdminSitesClient({
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#8a5a00]/30 bg-[#fbefcf]/65 p-4 text-xs font-semibold text-[#6b4400]">
         <ShieldAlert
           size={18}
-          strokeWidth={1.75}
           className="mt-0.5 shrink-0"
           aria-hidden="true"
         />
@@ -626,7 +625,6 @@ export function AdminSitesClient({
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-1 text-xs font-bold text-[#166534]">
                           <CheckCircle2
                             size={14}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Lolos Clearance
@@ -635,7 +633,6 @@ export function AdminSitesClient({
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#d8eef0] px-2.5 py-1 text-xs font-bold text-[#0e6f7a]">
                           <MapPin
                             size={14}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Review Ada • Isi Wilayah
@@ -644,7 +641,6 @@ export function AdminSitesClient({
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#fbefcf] px-2.5 py-1 text-xs font-bold text-[#8a5a00]">
                           <Clock3
                             size={14}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Perlu Review Lokasi
@@ -720,7 +716,7 @@ export function AdminSitesClient({
                 role="status"
                 className="flex items-center gap-2 rounded-xl border border-[#166534]/30 bg-[#dcfce7] px-3.5 py-2.5 text-xs font-bold text-[#166534]"
               >
-                <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+                <CheckCircle2 size={16} aria-hidden="true" />
                 <span>{saveMessage}</span>
               </p>
             ) : null}
@@ -730,7 +726,7 @@ export function AdminSitesClient({
                 role="alert"
                 className="flex items-center gap-2 rounded-xl border border-[#b42318]/30 bg-[#fde8e6] px-3.5 py-2.5 text-xs font-bold text-[#b42318]"
               >
-                <AlertCircle size={16} strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle size={16} aria-hidden="true" />
                 <span>Kesalahan: {saveError}</span>
               </p>
             ) : null}
@@ -820,7 +816,7 @@ export function AdminSitesClient({
                   disabled={savingReview}
                   className="btn-secondary min-h-11 text-xs disabled:opacity-60"
                 >
-                  <ShieldCheck size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <ShieldCheck size={15} aria-hidden="true" />
                   {savingReview
                     ? "Mencatat Clearance..."
                     : "Catat Clearance Lokasi (Approved)"}
@@ -909,7 +905,7 @@ export function AdminSitesClient({
                     id={`${baseId}-area-label-err`}
                     className="flex items-center gap-1 text-xs font-semibold text-[#b42318]"
                   >
-                    <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <AlertCircle size={14} aria-hidden="true" />
                     <span>Kesalahan: {fieldErrors.areaLabel}</span>
                   </p>
                 ) : null}
@@ -973,7 +969,6 @@ export function AdminSitesClient({
                     >
                       <AlertCircle
                         size={14}
-                        strokeWidth={1.75}
                         aria-hidden="true"
                       />
                       <span>Kesalahan: {fieldErrors.displayLat}</span>
@@ -1038,7 +1033,6 @@ export function AdminSitesClient({
                     >
                       <AlertCircle
                         size={14}
-                        strokeWidth={1.75}
                         aria-hidden="true"
                       />
                       <span>Kesalahan: {fieldErrors.displayLon}</span>
@@ -1177,7 +1171,7 @@ export function AdminSitesClient({
                     id={`${baseId}-clearance-err`}
                     className="flex items-center gap-1 text-xs font-semibold text-[#b42318]"
                   >
-                    <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <AlertCircle size={14} aria-hidden="true" />
                     <span>Kesalahan: {fieldErrors.clearanceReviewId}</span>
                   </p>
                 ) : null}
@@ -1191,7 +1185,7 @@ export function AdminSitesClient({
                       onClick={openDeleteDialog}
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#b42318] bg-[#fde8e6] px-4 py-2 text-xs font-bold text-[#b42318] hover:bg-[#fbd5d1]"
                     >
-                      <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <Trash2 size={14} aria-hidden="true" />
                       Lepas Data Lokasi
                     </button>
                   ) : (
@@ -1203,7 +1197,7 @@ export function AdminSitesClient({
                     disabled={saving}
                     className="btn-primary min-h-12 text-xs disabled:opacity-60"
                   >
-                    <Save size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <Save size={15} aria-hidden="true" />
                     {saving ? "Menyimpan..." : "Simpan Lokasi Wilayah Umum"}
                   </button>
                 </div>
@@ -1231,7 +1225,6 @@ export function AdminSitesClient({
               >
                 <ShieldAlert
                   size={15}
-                  strokeWidth={1.75}
                   className="shrink-0"
                   aria-hidden="true"
                 />

@@ -9,7 +9,7 @@ import {
   FileEdit,
   Image as ImageIcon,
   ShieldAlert,
-} from "lucide-react";
+} from "@/components/icons";
 import { resolveAdminSessionState } from "@/modules/admin/auth";
 import { getAdminOverviewDataAsync } from "@/modules/admin/overview";
 
@@ -109,7 +109,7 @@ export default async function AdminOverviewPage() {
 
         <Link href="/admin/konten" className="btn-primary min-h-12 text-sm">
           Buka Konten &amp; Revisi
-          <ArrowRight size={17} strokeWidth={1.75} aria-hidden="true" />
+          <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </header>
 
@@ -132,7 +132,7 @@ export default async function AdminOverviewPage() {
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${item.badgeBg} ${item.badgeText}`}
                 >
-                  <Icon size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <Icon size={13} aria-hidden="true" />
                   {item.label}
                 </span>
                 <p className="text-2xl font-extrabold text-[#1f2a24]">
@@ -270,7 +270,7 @@ export default async function AdminOverviewPage() {
                     </td>
                     <td data-label="Status" className="py-3 pr-4">
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#efeae2] px-2.5 py-0.5 text-xs font-bold text-[#1f2a24]">
-                        <Clock3 size={13} strokeWidth={1.75} aria-hidden="true" />
+                        <Clock3 size={13} aria-hidden="true" />
                         {rev.status}
                       </span>
                     </td>
@@ -279,7 +279,6 @@ export default async function AdminOverviewPage() {
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-0.5 text-xs font-bold text-[#166534]">
                           <CheckCircle2
                             size={13}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Siap Terbit
@@ -288,7 +287,6 @@ export default async function AdminOverviewPage() {
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#fbefcf] px-2.5 py-0.5 text-xs font-bold text-[#8a5a00]">
                           <ShieldAlert
                             size={13}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Belum Lengkap
@@ -322,7 +320,7 @@ export default async function AdminOverviewPage() {
             href="/admin/media"
             className="inline-flex items-center gap-1 text-xs font-bold text-[#1f4d38] underline"
           >
-            <ImageIcon size={14} strokeWidth={1.75} aria-hidden="true" />
+            <ImageIcon size={14} aria-hidden="true" />
             Kelola Media &amp; Karantina →
           </Link>
         </div>
@@ -383,7 +381,6 @@ export default async function AdminOverviewPage() {
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#fbefcf] px-2.5 py-0.5 text-xs font-bold text-[#8a5a00]">
                         <ShieldAlert
                           size={13}
-                          strokeWidth={1.75}
                           aria-hidden="true"
                         />
                         {asset.scan_status}

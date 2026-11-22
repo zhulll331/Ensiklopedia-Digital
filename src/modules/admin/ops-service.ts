@@ -9,17 +9,32 @@ import {
 } from "@/lib/server/supabase";
 import type { AdminSessionResult } from "@/modules/admin/auth";
 import {
+  BUILT_IN_VISUAL_ASSETS,
   DEFAULT_SITE_SETTINGS,
   SITE_SETTING_KEYS,
   mapAdminOpsPostgresError,
   normalizeAuditDateRange,
+  parseHeroSlidesSetting,
+  parseHomeAboutMediaSetting,
   type PrivacyRequestStatus,
   type PrivacyRequestType,
   type PublicSiteSettingsValues,
   type SiteSettingKey,
 } from "@/modules/admin/ops-schemas";
+import { SAMPLE_MEDIA } from "@/modules/content/sample-data";
 import { DomainError } from "@/modules/learning/errors";
 import { isSupabaseSchemaNotReadyError } from "@/modules/learning/supabase-store";
+
+export interface AdminMediaPickerOption {
+  id: string;
+  label: string;
+  url: string;
+  category: "uploaded" | "builtin";
+  badge: "Foto" | "Ilustrasi" | "Logo";
+  credit: string;
+  width: number;
+  height: number;
+}
 
 export interface AdminSettingMetadataItem {
   key: SiteSettingKey;
@@ -260,7 +275,9 @@ function mergeWithDefaultSettings(
         typeof row.value === "string"
           ? row.value
           : extractSettingText(row.value_json);
-      if (text.trim().length > 0) {
+      if (key === "site_logo_url") {
+        merged[key] = text.trim();
+      } else if (text.trim().length > 0) {
         merged[key] = text.trim();
       }
     }
@@ -432,12 +449,210 @@ export async function getAdminSiteSettingsAsync(
   };
 }
 
+const VISUAL_SETTING_KEYS: ReadonlySet<string> = new Set([
+  "site_logo_url",
+  "hero_slides_json",
+  "home_about_media_json",
+  "feature_cards_json",
+]);
+
+function extractSupabasePublicStorageRef(
+  rawUrl: string
+): { bucket: string; path: string } | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (
+      parsed.protocol !== "https:" ||
+      !parsed.hostname.endsWith(".supabase.co")
+    ) {
+      return null;
+    }
+    const envUrl = getServerEnv().SUPABASE_URL;
+    if (envUrl) {
+      const configuredHost = new URL(envUrl).hostname;
+      if (parsed.hostname !== configuredHost) {
+        return null;
+      }
+    }
+    const match = parsed.pathname.match(
+      /^\/storage\/v1\/object\/public\/([^/]+)\/(.+)$/
+    );
+    if (!match?.[1] || !match?.[2]) return null;
+    return {
+      bucket: decodeURIComponent(match[1]),
+      path: decodeURIComponent(match[2]),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function assertSelectedVisualAssetsClearedAsync(
+  admin: NonNullable<ReturnType<typeof createAdminSecretSupabaseClient>>,
+  input: Partial<PublicSiteSettingsValues>
+): Promise<void> {
+  const candidateUrls: string[] = [];
+  if (typeof input.site_logo_url === "string" && input.site_logo_url.trim()) {
+    candidateUrls.push(input.site_logo_url.trim());
+  }
+  if (typeof input.hero_slides_json === "string") {
+    for (const slide of parseHeroSlidesSetting(input.hero_slides_json)) {
+      candidateUrls.push(slide.image_url);
+    }
+  }
+  if (typeof input.home_about_media_json === "string") {
+    candidateUrls.push(
+      parseHomeAboutMediaSetting(input.home_about_media_json).image_url
+    );
+  }
+
+  const remoteRefs: Array<{ url: string; bucket: string; path: string }> = [];
+  for (const url of candidateUrls) {
+    if (url.startsWith("/images/")) continue;
+    const ref = extractSupabasePublicStorageRef(url);
+    if (!ref) {
+      throw new DomainError(
+        422,
+        "VALIDATION_FAILED",
+        "URL aset visual harus berasal dari folder /images/... atau bucket publik Supabase proyek ini."
+      );
+    }
+    remoteRefs.push({ url, ...ref });
+  }
+
+  if (remoteRefs.length === 0) return;
+
+  const uniquePaths = Array.from(new Set(remoteRefs.map((r) => r.path)));
+  const { data: rows, error } = await admin
+    .schema("app")
+    .from("media_assets")
+    .select(
+      "storage_bucket, storage_path, visibility, scan_status, metadata_scrubbed_at"
+    )
+    .in("storage_path", uniquePaths)
+    .eq("visibility", "public")
+    .eq("scan_status", "cleared")
+    .not("metadata_scrubbed_at", "is", null);
+
+  if (error) {
+    throw new Error(`Gagal memverifikasi status kurasi media: ${error.message}`);
+  }
+
+  const validSet = new Set(
+    (rows ?? []).map((r) => `${r.storage_bucket}::${r.storage_path}`)
+  );
+  for (const ref of remoteRefs) {
+    if (!validSet.has(`${ref.bucket}::${ref.path}`)) {
+      throw new DomainError(
+        422,
+        "VALIDATION_FAILED",
+        "Semua foto yang dipilih dari Supabase Storage wajib berstatus publik, lolos pemeriksaan (cleared), dan bebas metadata EXIF."
+      );
+    }
+  }
+}
+
+export async function listClearedVisualPickerOptionsAsync(
+  session: AdminSessionResult
+): Promise<AdminMediaPickerOption[]> {
+  const builtInOptions: AdminMediaPickerOption[] = BUILT_IN_VISUAL_ASSETS.map(
+    (asset) => ({
+      id: asset.id,
+      label: asset.label,
+      url: asset.url,
+      category: "builtin",
+      badge: asset.badge,
+      credit: asset.credit,
+      width: asset.width,
+      height: asset.height,
+    })
+  );
+
+  const seenUrls = new Set(builtInOptions.map((item) => item.url));
+  const uploadedOptions: AdminMediaPickerOption[] = [];
+
+  if (!isSupabaseConfigured() || session.mode === "local_demo") {
+    for (const sample of SAMPLE_MEDIA) {
+      if (
+        sample.scan_status !== "cleared" ||
+        !sample.metadata_scrubbed ||
+        seenUrls.has(sample.src)
+      ) {
+        continue;
+      }
+      seenUrls.add(sample.src);
+      uploadedOptions.push({
+        id: sample.id,
+        label: sample.title,
+        url: sample.src,
+        category: "uploaded",
+        badge: sample.badge,
+        credit: sample.credit,
+        width: sample.width,
+        height: sample.height,
+      });
+    }
+    return [...uploadedOptions, ...builtInOptions];
+  }
+
+  const admin = createAdminSecretSupabaseClient();
+  if (!admin || !session.userId || session.status !== "authenticated") {
+    return builtInOptions;
+  }
+
+  const { data: assets, error } = await admin
+    .schema("app")
+    .from("media_assets")
+    .select(
+      "id, kind, storage_bucket, storage_path, credit, width, height, created_at"
+    )
+    .eq("visibility", "public")
+    .eq("scan_status", "cleared")
+    .not("metadata_scrubbed_at", "is", null)
+    .in("kind", ["image", "illustration"])
+    .order("created_at", { ascending: false })
+    .limit(60);
+
+  if (error || !Array.isArray(assets)) {
+    return builtInOptions;
+  }
+
+  for (const asset of assets) {
+    if (asset.storage_bucket === "external-link") continue;
+    const url = asset.storage_path.startsWith("/")
+      ? asset.storage_path
+      : admin.storage
+          .from(asset.storage_bucket)
+          .getPublicUrl(asset.storage_path).data.publicUrl;
+
+    if (!url || seenUrls.has(url)) continue;
+    seenUrls.add(url);
+
+    const filename =
+      asset.storage_path.split("/").pop() || "Aset Media Terkurasi";
+    uploadedOptions.push({
+      id: asset.id,
+      label: filename,
+      url,
+      category: "uploaded",
+      badge: asset.kind === "illustration" ? "Ilustrasi" : "Foto",
+      credit: asset.credit || "Tim EDMB",
+      width: asset.width ?? 1200,
+      height: asset.height ?? 900,
+    });
+  }
+
+  return [...uploadedOptions, ...builtInOptions];
+}
+
 export async function updateAdminSiteSettingsAsync(
   session: AdminSessionResult,
   input: Partial<PublicSiteSettingsValues>,
   requestId: string
 ): Promise<AdminSettingsOverview> {
   const { admin, actorId } = assertSupabaseOpsReady(session);
+
+  await assertSelectedVisualAssetsClearedAsync(admin, input);
 
   const { data, error } = await admin
     .schema("api")
@@ -448,6 +663,16 @@ export async function updateAdminSiteSettingsAsync(
     });
 
   if (error) {
+    if (
+      (error.message ?? "").includes("VALIDATION_FAILED:INVALID_SETTING_KEY") &&
+      Object.keys(input).some((k) => VISUAL_SETTING_KEYS.has(k))
+    ) {
+      throw new DomainError(
+        503,
+        "TEMPORARILY_UNAVAILABLE",
+        "Migrasi database 0021_cms_visual_settings.sql perlu dijalankan di Supabase SQL Editor untuk menyimpan pengaturan visual baru."
+      );
+    }
     throw mapAdminOpsPostgresError(error) ?? new Error(error.message);
   }
 
@@ -460,6 +685,7 @@ export async function updateAdminSiteSettingsAsync(
     metadata: { updated_keys: Object.keys(input) },
   });
 
+  revalidatePath("/", "layout");
   revalidatePath("/");
   revalidatePath("/tentang");
   revalidatePath("/admin/pengaturan");

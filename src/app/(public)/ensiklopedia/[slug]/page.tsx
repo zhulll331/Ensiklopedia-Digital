@@ -1,8 +1,12 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, ShieldAlert } from "@/components/icons";
 import {
-  getPublishedChapterBySlugAsync,
+  getDefaultChapterCover,
+  shouldSkipImageOptimization,
+} from "@/modules/content/media-helpers";
+import {
   listGlossaryTermsAsync,
   listPublishedChaptersAsync,
 } from "@/modules/content/service";
@@ -16,15 +20,14 @@ export default async function ChapterReaderPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const chapter = await getPublishedChapterBySlugAsync(slug);
-  if (!chapter) {
-    notFound();
-  }
-
   const [allChapters, allGlossary] = await Promise.all([
     listPublishedChaptersAsync(),
     listGlossaryTermsAsync(),
   ]);
+  const chapter = allChapters.find((c) => c.slug === slug);
+  if (!chapter) {
+    notFound();
+  }
   const currentIdx = allChapters.findIndex((c) => c.slug === chapter.slug);
   const prevChapter = currentIdx > 0 ? allChapters[currentIdx - 1] : null;
   const nextChapter =
@@ -35,6 +38,9 @@ export default async function ChapterReaderPage({
   const relatedGlossary = allGlossary.filter((g) =>
     chapter.glossary_slugs.includes(g.slug)
   );
+  const coverMedia =
+    chapter.cover_media ?? getDefaultChapterCover(chapter.slug, chapter.title);
+  const inlineMedia = chapter.inline_media ?? [];
 
   return (
     <div className="mx-auto max-w-[75rem] px-4 py-8 sm:px-6 lg:px-8">
@@ -43,7 +49,7 @@ export default async function ChapterReaderPage({
           href="/ensiklopedia"
           className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#1f4d38] underline"
         >
-          <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+          <ArrowLeft size={16} aria-hidden="true" />
           Semua Bab Buku Digital
         </Link>
         <LocalBookmarkButton slug={chapter.slug} />
@@ -90,11 +96,83 @@ export default async function ChapterReaderPage({
             </p>
           </header>
 
+          <figure className="overflow-hidden rounded-2xl border border-[#efeae2] bg-[#faf6ee]">
+            <div className="relative">
+              <span
+                className={
+                  coverMedia.badge === "Foto"
+                    ? "absolute top-3 left-3 rounded-full bg-[#2f6b4f] px-3 py-1 text-xs font-bold text-white"
+                    : "absolute top-3 left-3 rounded-full bg-[#fbefcf] px-3 py-1 text-xs font-bold text-[#8a5a00]"
+                }
+              >
+                {coverMedia.badge}
+              </span>
+              <Image
+                src={coverMedia.src}
+                alt={coverMedia.alt_text}
+                width={coverMedia.width}
+                height={coverMedia.height}
+                priority
+                fetchPriority="high"
+                sizes="(min-width: 1024px) 60vw, 100vw"
+                unoptimized={shouldSkipImageOptimization(coverMedia.src)}
+                className="aspect-[4/3] w-full object-cover"
+              />
+            </div>
+            {(coverMedia.caption || coverMedia.credit) ? (
+              <figcaption className="px-4 py-3 text-xs text-[#5b6760]">
+                {coverMedia.caption ? `${coverMedia.caption} ` : ""}
+                Kredit: {coverMedia.credit}
+              </figcaption>
+            ) : null}
+          </figure>
+
           <div className="max-w-[68ch] space-y-4 text-[1.125rem] leading-[1.75] text-[#1f2a24]">
             {chapter.paragraphs.map((para, index) => (
               <p key={index}>{para}</p>
             ))}
           </div>
+
+          {inlineMedia.length > 0 ? (
+            <section
+              aria-label="Ilustrasi dan foto pendukung bab"
+              className="grid gap-4 sm:grid-cols-2"
+            >
+              {inlineMedia.map((media, idx) => (
+                <figure
+                  key={`${media.id}-${idx}`}
+                  className="overflow-hidden rounded-2xl border border-[#efeae2] bg-[#faf6ee]"
+                >
+                  <div className="relative">
+                    <span
+                      className={
+                        media.badge === "Foto"
+                          ? "absolute top-3 left-3 rounded-full bg-[#2f6b4f] px-3 py-1 text-xs font-bold text-white"
+                          : "absolute top-3 left-3 rounded-full bg-[#fbefcf] px-3 py-1 text-xs font-bold text-[#8a5a00]"
+                      }
+                    >
+                      {media.badge}
+                    </span>
+                    <Image
+                      src={media.src}
+                      alt={media.alt_text}
+                      width={media.width}
+                      height={media.height}
+                      sizes="(min-width: 640px) 30vw, 100vw"
+                      unoptimized={shouldSkipImageOptimization(media.src)}
+                      className="aspect-[4/3] w-full object-cover"
+                    />
+                  </div>
+                  {(media.caption || media.credit) ? (
+                    <figcaption className="px-3.5 py-2.5 text-xs text-[#5b6760]">
+                      {media.caption ? `${media.caption} ` : ""}
+                      Kredit: {media.credit}
+                    </figcaption>
+                  ) : null}
+                </figure>
+              ))}
+            </section>
+          ) : null}
 
           {relatedGlossary.length > 0 ? (
             <section
@@ -120,7 +198,7 @@ export default async function ChapterReaderPage({
           ) : null}
 
           <aside className="flex items-start gap-3 rounded-2xl bg-[#f6dfd2] p-4 text-sm font-semibold text-[#8f3d1b]">
-            <ShieldAlert size={20} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+            <ShieldAlert size={20} className="shrink-0" aria-hidden="true" />
             <p>{chapter.preservation_note}</p>
           </aside>
 
@@ -143,7 +221,7 @@ export default async function ChapterReaderPage({
           >
             {prevChapter ? (
               <Link href={`/ensiklopedia/${prevChapter.slug}`} className="btn-secondary">
-                <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+                <ArrowLeft size={16} aria-hidden="true" />
                 Bab Sebelumnya
               </Link>
             ) : (
@@ -153,12 +231,12 @@ export default async function ChapterReaderPage({
             {nextChapter ? (
               <Link href={`/ensiklopedia/${nextChapter.slug}`} className="btn-primary">
                 Bab Berikutnya
-                <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
             ) : (
               <Link href="/kuis" className="btn-primary">
                 Coba Kuisnya
-                <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
             )}
           </nav>

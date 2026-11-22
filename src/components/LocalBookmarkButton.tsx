@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bookmark, BookmarkCheck } from "lucide-react";
+import { Bookmark, BookmarkCheck } from "@/components/icons";
 
 const STORAGE_KEY = "edmb_public_bookmarks_v1";
 
@@ -55,12 +55,12 @@ export function LocalBookmarkButton({ slug }: { slug: string }) {
     >
       {saved ? (
         <>
-          <BookmarkCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+          <BookmarkCheck size={18} aria-hidden="true" />
           Ditandai di perangkat ini
         </>
       ) : (
         <>
-          <Bookmark size={18} strokeWidth={1.75} aria-hidden="true" />
+          <Bookmark size={18} aria-hidden="true" />
           Tandai Sudah Dibaca
         </>
       )}

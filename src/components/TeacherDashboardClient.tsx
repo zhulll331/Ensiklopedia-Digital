@@ -7,11 +7,12 @@ import {
   Download,
   Eye,
   EyeOff,
+  KeyRound,
   LogOut,
   PlusCircle,
   RefreshCw,
   ShieldAlert,
-} from "lucide-react";
+} from "@/components/icons";
 import { SkeletonTeacherPortal } from "./Skeletons";
 
 export interface TeacherDashboardClientProps {
@@ -35,6 +36,38 @@ function validateTeacherPassword(value: string): string {
   }
   if (value.length < 8) {
     return "Kata sandi minimal 8 karakter.";
+  }
+  return "";
+}
+
+function validateNewTeacherPassword(
+  value: string,
+  currentPassword = ""
+): string {
+  if (!value) {
+    return "Masukkan kata sandi baru untuk akun guru Anda.";
+  }
+  if (value.length < 8) {
+    return "Kata sandi baru minimal 8 karakter.";
+  }
+  if (value.length > 128) {
+    return "Kata sandi baru maksimal 128 karakter.";
+  }
+  if (currentPassword && value === currentPassword) {
+    return "Kata sandi baru harus berbeda dari kata sandi saat ini.";
+  }
+  return "";
+}
+
+function validateConfirmTeacherPassword(
+  password: string,
+  confirm: string
+): string {
+  if (!confirm) {
+    return "Ulangi kata sandi baru Anda untuk memastikan tidak salah ketik.";
+  }
+  if (confirm !== password) {
+    return "Konfirmasi kata sandi tidak sama dengan kata sandi baru.";
   }
   return "";
 }
@@ -117,8 +150,64 @@ export function TeacherDashboardClient({
   const passwordInputId = useId();
   const passwordErrorId = useId();
   const passwordToggleWarningId = useId();
+  const forgotDialogRef = useRef<HTMLDialogElement>(null);
+  const forgotDialogTitleId = useId();
+  const forgotEmailInputId = useId();
+  const forgotEmailHintId = useId();
+  const forgotEmailErrorId = useId();
+  const forgotStatusId = useId();
+  const forgotEmailInputRef = useRef<HTMLInputElement>(null);
+  const changePwdDialogRef = useRef<HTMLDialogElement>(null);
+  const changePwdDialogTitleId = useId();
+  const changeCurrentPwdId = useId();
+  const changeCurrentPwdErrId = useId();
+  const changeNewPwdId = useId();
+  const changeNewPwdHintId = useId();
+  const changeNewPwdErrId = useId();
+  const changeConfirmPwdId = useId();
+  const changeConfirmPwdErrId = useId();
+  const changeToggleWarningId = useId();
+  const changeCurrentPwdRef = useRef<HTMLInputElement>(null);
+  const changeNewPwdRef = useRef<HTMLInputElement>(null);
+  const changeConfirmPwdRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
+  const csrfTokenRef = useRef<string>("");
+
+  const ensureCsrfToken = useCallback(async (forceRefresh = false) => {
+    if (!forceRefresh && csrfTokenRef.current) {
+      return csrfTokenRef.current;
+    }
+    const res = await fetch("/api/v1/security/csrf", { cache: "no-store" });
+    const json = await res.json().catch(() => null);
+    const token = String(json?.data?.csrf_token ?? "");
+    csrfTokenRef.current = token;
+    return token;
+  }, []);
+
+  const postTeacherWithCsrf = useCallback(
+    async (url: string, body?: unknown) => {
+      const sendOnce = async (token: string) =>
+        fetch(url, {
+          method: "POST",
+          headers: {
+            ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+            "x-csrf-token": token,
+          },
+          ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+          cache: "no-store",
+        });
+
+      const token = await ensureCsrfToken(false);
+      let res = await sendOnce(token);
+      if (res.status === 403) {
+        const fresh = await ensureCsrfToken(true);
+        res = await sendOnce(fresh);
+      }
+      return res;
+    },
+    [ensureCsrfToken]
+  );
 
   const [authState, setAuthState] = useState<"loading" | "unauthenticated" | "authenticated">("loading");
   const [loginEmail, setLoginEmail] = useState("");
@@ -159,12 +248,38 @@ export function TeacherDashboardClient({
   const [revokeReason, setRevokeReason] = useState("");
   const [revokeTargetId, setRevokeTargetId] = useState("");
 
+  // Dialog Lupa Kata Sandi (layar masuk Supabase)
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotEmailTouched, setForgotEmailTouched] = useState(false);
+  const [forgotEmailError, setForgotEmailError] = useState("");
+  const [forgotSubmitError, setForgotSubmitError] = useState("");
+  const [forgotSuccessMsg, setForgotSuccessMsg] = useState("");
+  const [forgotLiveAnnouncement, setForgotLiveAnnouncement] = useState("");
+  const [isSubmittingForgot, setIsSubmittingForgot] = useState(false);
+
+  // Dialog Ubah Kata Sandi (dashboard terautentikasi Supabase)
+  const [changeCurrentPwd, setChangeCurrentPwd] = useState("");
+  const [changeNewPwd, setChangeNewPwd] = useState("");
+  const [changeConfirmPwd, setChangeConfirmPwd] = useState("");
+  const [showChangePwds, setShowChangePwds] = useState(false);
+  const [changeCurrentTouched, setChangeCurrentTouched] = useState(false);
+  const [changeNewTouched, setChangeNewTouched] = useState(false);
+  const [changeConfirmTouched, setChangeConfirmTouched] = useState(false);
+  const [changeCurrentError, setChangeCurrentError] = useState("");
+  const [changeNewError, setChangeNewError] = useState("");
+  const [changeConfirmError, setChangeConfirmError] = useState("");
+  const [changeSubmitError, setChangeSubmitError] = useState("");
+  const [changeLiveAnnouncement, setChangeLiveAnnouncement] = useState("");
+  const [isSubmittingChangePwd, setIsSubmittingChangePwd] = useState(false);
+
   const loadWorkspace = useCallback(async () => {
     try {
-      const clsRes = await fetch("/api/v1/teacher/classes", { cache: "no-store" });
-      if (clsRes.status === 401 || clsRes.status === 403) {
-        if (clsRes.status === 403) {
-          const errJson = await clsRes.json().catch(() => null);
+      const wsRes = await fetch("/api/v1/teacher/workspace", {
+        cache: "no-store",
+      });
+      if (wsRes.status === 401 || wsRes.status === 403) {
+        if (wsRes.status === 403) {
+          const errJson = await wsRes.json().catch(() => null);
           const msg =
             errJson?.error?.message ??
             "Akun ini belum terdaftar sebagai guru aktif.";
@@ -174,28 +289,20 @@ export function TeacherDashboardClient({
         setAuthState("unauthenticated");
         return;
       }
-      if (!clsRes.ok) return;
-
-      const [clsJson, quizRes, asgRes] = await Promise.all([
-        clsRes.json(),
-        fetch("/api/v1/teacher/quizzes", { cache: "no-store" }),
-        fetch("/api/v1/teacher/assignments", { cache: "no-store" }),
-      ]);
-
-      const clsList: ClassRow[] = clsJson.data.classes ?? [];
-      const schList: SchoolOption[] = clsJson.data.schools ?? [];
-      const quizJson = await quizRes.json().catch(() => null);
-      const asgJson = await asgRes.json().catch(() => null);
-      const quizList: QuizOption[] = quizRes.ok ? (quizJson?.data?.items ?? []) : [];
-      const asgList: AssignmentRow[] = asgRes.ok ? (asgJson?.data?.items ?? []) : [];
-
-      if (!quizRes.ok || !asgRes.ok) {
-        const errMessage =
-          (!quizRes.ok && quizJson?.error?.message) ||
-          (!asgRes.ok && asgJson?.error?.message) ||
-          "Sebagian data portal guru gagal dimuat. Coba muat ulang.";
-        setFeedbackMsg(errMessage);
+      if (!wsRes.ok) {
+        const errJson = await wsRes.json().catch(() => null);
+        setFeedbackMsg(
+          errJson?.error?.message ??
+            "Sebagian data portal guru gagal dimuat. Coba muat ulang."
+        );
+        return;
       }
+
+      const wsJson = await wsRes.json();
+      const clsList: ClassRow[] = wsJson.data.classes ?? [];
+      const schList: SchoolOption[] = wsJson.data.schools ?? [];
+      const quizList: QuizOption[] = wsJson.data.quizzes ?? [];
+      const asgList: AssignmentRow[] = wsJson.data.assignments ?? [];
 
       setClasses(clsList);
       setSchools(schList);
@@ -349,10 +456,9 @@ export function TeacherDashboardClient({
   }
 
   async function handleDemoLogin(teacherId: "teacher-demo-1" | "teacher-demo-2") {
-    const res = await fetch("/api/v1/auth/demo-teacher", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "login", teacher_id: teacherId }),
+    const res = await postTeacherWithCsrf("/api/v1/auth/demo-teacher", {
+      action: "login",
+      teacher_id: teacherId,
     });
     if (res.ok) {
       await loadWorkspace();
@@ -364,14 +470,13 @@ export function TeacherDashboardClient({
 
   async function handleLogout() {
     if (authMode === "supabase") {
-      await fetch("/api/v1/auth/logout", { method: "POST" });
+      await postTeacherWithCsrf("/api/v1/auth/logout");
     } else {
-      await fetch("/api/v1/auth/demo-teacher", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "logout" }),
+      await postTeacherWithCsrf("/api/v1/auth/demo-teacher", {
+        action: "logout",
       });
     }
+    csrfTokenRef.current = "";
     setAuthState("unauthenticated");
     setSubmissions([]);
     setAssignments([]);
@@ -383,20 +488,183 @@ export function TeacherDashboardClient({
     setPasswordError("");
   }
 
+  function openForgotDialog() {
+    setForgotEmail(loginEmail.trim());
+    setForgotEmailTouched(false);
+    setForgotEmailError("");
+    setForgotSubmitError("");
+    setForgotSuccessMsg("");
+    setForgotLiveAnnouncement("");
+    forgotDialogRef.current?.showModal();
+  }
+
+  function handleForgotDialogClose(e: React.SyntheticEvent<HTMLDialogElement>) {
+    e.currentTarget.returnValue = "";
+    setForgotEmailTouched(false);
+    setForgotEmailError("");
+    setForgotSubmitError("");
+    setForgotLiveAnnouncement("");
+  }
+
+  async function handleForgotSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setForgotEmailTouched(true);
+    setForgotSubmitError("");
+    setForgotSuccessMsg("");
+
+    const emailErr = validateTeacherEmail(forgotEmail);
+    setForgotEmailError(emailErr);
+    if (emailErr) {
+      setForgotLiveAnnouncement(emailErr);
+      forgotEmailInputRef.current?.focus();
+      return;
+    }
+
+    setIsSubmittingForgot(true);
+    try {
+      const res = await postTeacherWithCsrf("/api/v1/auth/forgot-password", {
+        email: forgotEmail.trim().toLowerCase(),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg =
+          json?.error?.message ??
+          "Permintaan atur ulang kata sandi belum dapat diproses.";
+        setForgotSubmitError(msg);
+        setForgotLiveAnnouncement(msg);
+        return;
+      }
+
+      const msg =
+        String(json?.data?.message ?? "") ||
+        "Jika alamat email tersebut terdaftar sebagai guru aktif, tautan atur ulang kata sandi telah dikirim.";
+      setForgotSuccessMsg(msg);
+      setForgotLiveAnnouncement(msg);
+    } catch {
+      const msg =
+        "Gagal menghubungi layanan autentikasi. Silakan coba lagi sebentar.";
+      setForgotSubmitError(msg);
+      setForgotLiveAnnouncement(msg);
+    } finally {
+      setIsSubmittingForgot(false);
+    }
+  }
+
+  function openChangePwdDialog() {
+    setChangeCurrentPwd("");
+    setChangeNewPwd("");
+    setChangeConfirmPwd("");
+    setShowChangePwds(false);
+    setChangeCurrentTouched(false);
+    setChangeNewTouched(false);
+    setChangeConfirmTouched(false);
+    setChangeCurrentError("");
+    setChangeNewError("");
+    setChangeConfirmError("");
+    setChangeSubmitError("");
+    setChangeLiveAnnouncement("");
+    changePwdDialogRef.current?.showModal();
+  }
+
+  function handleChangePwdDialogClose(
+    e: React.SyntheticEvent<HTMLDialogElement>
+  ) {
+    e.currentTarget.returnValue = "";
+    setChangeCurrentPwd("");
+    setChangeNewPwd("");
+    setChangeConfirmPwd("");
+    setShowChangePwds(false);
+    setChangeCurrentTouched(false);
+    setChangeNewTouched(false);
+    setChangeConfirmTouched(false);
+    setChangeCurrentError("");
+    setChangeNewError("");
+    setChangeConfirmError("");
+    setChangeSubmitError("");
+    setChangeLiveAnnouncement("");
+  }
+
+  async function handleChangePwdSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setChangeCurrentTouched(true);
+    setChangeNewTouched(true);
+    setChangeConfirmTouched(true);
+    setChangeSubmitError("");
+
+    const currentErr = changeCurrentPwd
+      ? ""
+      : "Masukkan kata sandi saat ini untuk verifikasi.";
+    const newErr = validateNewTeacherPassword(changeNewPwd, changeCurrentPwd);
+    const confirmErr = validateConfirmTeacherPassword(
+      changeNewPwd,
+      changeConfirmPwd
+    );
+
+    setChangeCurrentError(currentErr);
+    setChangeNewError(newErr);
+    setChangeConfirmError(confirmErr);
+
+    if (currentErr) {
+      setChangeLiveAnnouncement(currentErr);
+      changeCurrentPwdRef.current?.focus();
+      return;
+    }
+    if (newErr) {
+      setChangeLiveAnnouncement(newErr);
+      changeNewPwdRef.current?.focus();
+      return;
+    }
+    if (confirmErr) {
+      setChangeLiveAnnouncement(confirmErr);
+      changeConfirmPwdRef.current?.focus();
+      return;
+    }
+
+    setIsSubmittingChangePwd(true);
+    try {
+      const res = await postTeacherWithCsrf("/api/v1/auth/set-password", {
+        current_password: changeCurrentPwd,
+        password: changeNewPwd,
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg =
+          json?.error?.message ??
+          "Gagal memperbarui kata sandi. Periksa kembali isian Anda.";
+        setChangeSubmitError(msg);
+        setChangeLiveAnnouncement(msg);
+        if (res.status === 422 && /saat ini/i.test(msg)) {
+          changeCurrentPwdRef.current?.focus();
+        }
+        return;
+      }
+
+      setChangeCurrentPwd("");
+      setChangeNewPwd("");
+      setChangeConfirmPwd("");
+      setShowChangePwds(false);
+      changePwdDialogRef.current?.close();
+      setFeedbackMsg("Kata sandi akun guru Anda berhasil diperbarui.");
+    } catch {
+      const msg =
+        "Terjadi gangguan jaringan saat memperbarui kata sandi.";
+      setChangeSubmitError(msg);
+      setChangeLiveAnnouncement(msg);
+    } finally {
+      setIsSubmittingChangePwd(false);
+    }
+  }
+
   async function handleCreateClass(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const schoolId = schools[0]?.id;
     if (!schoolId || !classLabel.trim()) return;
 
-    const res = await fetch("/api/v1/teacher/classes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        school_id: schoolId,
-        label: classLabel.trim(),
-        grade: classGrade,
-        academic_year: academicYear,
-      }),
+    const res = await postTeacherWithCsrf("/api/v1/teacher/classes", {
+      school_id: schoolId,
+      label: classLabel.trim(),
+      grade: classGrade,
+      academic_year: academicYear,
     });
     const json = await res.json();
     if (!res.ok) {
@@ -416,18 +684,14 @@ export function TeacherDashboardClient({
     }
 
     const now = Date.now();
-    const res = await fetch("/api/v1/teacher/assignments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        class_id: newAsgClassId,
-        quiz_revision_id: newAsgQuizRevId,
-        title: newAsgTitle.trim(),
-        opens_at: new Date(now - 60_000).toISOString(),
-        closes_at: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
-        session_minutes: 120,
-        consent_confirmed: consentChecked,
-      }),
+    const res = await postTeacherWithCsrf("/api/v1/teacher/assignments", {
+      class_id: newAsgClassId,
+      quiz_revision_id: newAsgQuizRevId,
+      title: newAsgTitle.trim(),
+      opens_at: new Date(now - 60_000).toISOString(),
+      closes_at: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      session_minutes: 120,
+      consent_confirmed: consentChecked,
     });
     const json = await res.json();
     if (!res.ok) {
@@ -441,9 +705,9 @@ export function TeacherDashboardClient({
   }
 
   async function handleOpenOrRotate(assignmentId: string, action: "open" | "rotate-access") {
-    const res = await fetch(`/api/v1/teacher/assignments/${assignmentId}/${action}`, {
-      method: "POST",
-    });
+    const res = await postTeacherWithCsrf(
+      `/api/v1/teacher/assignments/${assignmentId}/${action}`
+    );
     const json = await res.json();
     if (!res.ok) {
       setFeedbackMsg(json?.error?.message ?? "Gagal membuka/merotasi akses tugas.");
@@ -463,9 +727,9 @@ export function TeacherDashboardClient({
   }
 
   async function handleCloseAssignment(assignmentId: string) {
-    const res = await fetch(`/api/v1/teacher/assignments/${assignmentId}/close`, {
-      method: "POST",
-    });
+    const res = await postTeacherWithCsrf(
+      `/api/v1/teacher/assignments/${assignmentId}/close`
+    );
     if (res.ok) {
       setFeedbackMsg("Tugas ditutup. Siswa tidak dapat memulai sesi baru.");
       await loadWorkspace();
@@ -474,11 +738,10 @@ export function TeacherDashboardClient({
 
   async function handleConfirmRevoke(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const res = await fetch(`/api/v1/teacher/assignments/${revokeTargetId}/revoke`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason: revokeReason }),
-    });
+    const res = await postTeacherWithCsrf(
+      `/api/v1/teacher/assignments/${revokeTargetId}/revoke`,
+      { reason: revokeReason }
+    );
     const json = await res.json();
     if (!res.ok) {
       setFeedbackMsg(json?.error?.message ?? "Gagal mencabut tugas.");
@@ -495,17 +758,16 @@ export function TeacherDashboardClient({
     attemptId: string,
     kind: "verified" | "invalidated"
   ) {
-    const res = await fetch(`/api/v1/teacher/attempts/${attemptId}/annotations`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const res = await postTeacherWithCsrf(
+      `/api/v1/teacher/attempts/${attemptId}/annotations`,
+      {
         kind,
         reason:
           kind === "verified"
             ? "Diverifikasi sesuai daftar hadir kelas"
             : "Ditandai tidak sah oleh guru pendamping",
-      }),
-    });
+      }
+    );
     if (res.ok) {
       await loadResults(selectedAssignmentId, nameQuery, statusFilter);
     }
@@ -513,9 +775,8 @@ export function TeacherDashboardClient({
 
   async function handleExportCsv() {
     if (!selectedAssignmentId) return;
-    const res = await fetch(
-      `/api/v1/teacher/assignments/${selectedAssignmentId}/exports`,
-      { method: "POST" }
+    const res = await postTeacherWithCsrf(
+      `/api/v1/teacher/assignments/${selectedAssignmentId}/exports`
     );
     const json = await res.json();
     if (!res.ok) {
@@ -540,7 +801,8 @@ export function TeacherDashboardClient({
   if (authState === "unauthenticated") {
     if (authMode === "supabase") {
       return (
-        <section className="space-y-5 rounded-2xl border border-[#d6cec1] bg-[#faf6ee] p-6">
+        <>
+          <section className="space-y-5 rounded-2xl border border-[#d6cec1] bg-[#faf6ee] p-6">
           <div className="space-y-2">
             <h2 id={loginHeadingId} className="text-lg font-bold text-[#1f2a24]">
               Masuk sebagai Guru
@@ -670,9 +932,9 @@ export function TeacherDashboardClient({
                   className="absolute end-0.5 inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg text-[#3a4640] hover:bg-[#efe9de]"
                 >
                   {showPassword ? (
-                    <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
+                    <EyeOff size={18} aria-hidden="true" />
                   ) : (
-                    <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
+                    <Eye size={18} aria-hidden="true" />
                   )}
                 </button>
                 <span id={passwordToggleWarningId} className="sr-only">
@@ -686,7 +948,7 @@ export function TeacherDashboardClient({
               ) : null}
             </div>
 
-            <div>
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="submit"
                 disabled={isSubmittingLogin}
@@ -694,9 +956,156 @@ export function TeacherDashboardClient({
               >
                 {isSubmittingLogin ? "Memproses masuk..." : "Masuk ke Portal Guru"}
               </button>
+              <button
+                type="button"
+                onClick={openForgotDialog}
+                className="btn-secondary min-h-12 text-xs"
+              >
+                Lupa Kata Sandi?
+              </button>
             </div>
           </form>
         </section>
+
+        <dialog
+          ref={forgotDialogRef}
+          aria-labelledby={forgotDialogTitleId}
+          onClose={handleForgotDialogClose}
+          className="m-auto w-[min(94vw,34rem)] rounded-[24px] border border-[#d6cec1] bg-white p-6 text-[#1f2a24] shadow-2xl"
+        >
+          <div aria-live="polite" className="visually-hidden">
+            {forgotLiveAnnouncement}
+          </div>
+
+          <form
+            method="POST"
+            action="/api/v1/auth/forgot-password"
+            onSubmit={(e) => void handleForgotSubmit(e)}
+            noValidate
+            className="space-y-4"
+          >
+            <div className="space-y-1">
+              <h2
+                id={forgotDialogTitleId}
+                className="flex items-center gap-2 text-lg font-bold text-[#1f2a24]"
+              >
+                <KeyRound size={18} aria-hidden="true" />
+                Atur Ulang Kata Sandi Guru
+              </h2>
+              <p className="text-sm text-[#3a4640]">
+                Masukkan email akun guru Anda untuk menerima tautan pemulihan
+                kata sandi melalui email.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor={forgotEmailInputId}
+                className="text-sm font-bold text-[#1f2a24]"
+              >
+                Email Akun Guru <span aria-hidden="true">*</span>
+              </label>
+              <span id={forgotEmailHintId} className="text-xs text-[#5b6760]">
+                Gunakan email yang sudah aktif diundang ke Portal Guru.
+              </span>
+              <input
+                ref={forgotEmailInputRef}
+                id={forgotEmailInputId}
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="done"
+                autoFocus
+                required
+                value={forgotEmail}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setForgotEmail(next);
+                  setForgotEmailTouched(true);
+                  setForgotSubmitError("");
+                  if (forgotEmailError && !validateTeacherEmail(next)) {
+                    setForgotEmailError("");
+                    setForgotLiveAnnouncement("");
+                  }
+                }}
+                onBlur={() => {
+                  if (!forgotEmailTouched && !forgotEmail.trim()) return;
+                  setForgotEmailTouched(true);
+                  const err = validateTeacherEmail(forgotEmail);
+                  setForgotEmailError(err);
+                  if (err) {
+                    setForgotLiveAnnouncement(err);
+                  }
+                }}
+                aria-invalid={forgotEmailError ? "true" : "false"}
+                aria-describedby={
+                  forgotEmailError
+                    ? `${forgotEmailHintId} ${forgotEmailErrorId}`
+                    : forgotEmailHintId
+                }
+                className={`edmb-field-control w-full rounded-xl border bg-white px-3.5 py-2.5 text-base text-[#1f2a24] ${
+                  forgotEmailError ? "border-[#b42318]" : "border-[#767676]"
+                }`}
+              />
+              {forgotEmailError ? (
+                <p
+                  id={forgotEmailErrorId}
+                  className="text-sm font-semibold text-[#b42318]"
+                >
+                  {forgotEmailError}
+                </p>
+              ) : null}
+            </div>
+
+            {forgotSubmitError ? (
+              <p
+                role="alert"
+                className="rounded-xl border border-[#b42318]/40 bg-[#fef3f2] px-4 py-3 text-sm font-semibold text-[#b42318]"
+              >
+                {forgotSubmitError}
+              </p>
+            ) : null}
+
+            {forgotSuccessMsg ? (
+              <div
+                id={forgotStatusId}
+                role="status"
+                className="space-y-1.5 rounded-xl border border-[#2f6b4f] bg-[#dcfce7] px-4 py-3 text-sm text-[#166534]"
+              >
+                <p className="font-semibold">{forgotSuccessMsg}</p>
+                <p className="text-xs">
+                  Catatan: Jika akun Anda baru diundang dan belum pernah
+                  diaktifkan, minta admin sekolah mengirim ulang undangan dari
+                  Portal Admin.
+                </p>
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => forgotDialogRef.current?.close()}
+                className="btn-secondary min-h-12 text-xs"
+              >
+                Tutup
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingForgot}
+                className="btn-primary min-h-12 text-xs disabled:opacity-60"
+              >
+                {isSubmittingForgot
+                  ? "Mengirim Tautan..."
+                  : "Kirim Tautan Atur Ulang"}
+              </button>
+            </div>
+          </form>
+        </dialog>
+        </>
       );
     }
 
@@ -741,10 +1150,22 @@ export function TeacherDashboardClient({
         <p className="text-sm font-semibold text-[#1f4d38]">
           Sesi guru aktif • Seluruh rekap bersifat privat per pemilik kelas
         </p>
-        <button type="button" onClick={handleLogout} className="btn-secondary min-h-10 text-xs">
-          <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
-          Keluar Guru
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {authMode === "supabase" ? (
+            <button
+              type="button"
+              onClick={openChangePwdDialog}
+              className="btn-secondary min-h-12 text-xs"
+            >
+              <KeyRound size={15} aria-hidden="true" />
+              Ubah Kata Sandi
+            </button>
+          ) : null}
+          <button type="button" onClick={handleLogout} className="btn-secondary min-h-12 text-xs">
+            <LogOut size={15} aria-hidden="true" />
+            Keluar Guru
+          </button>
+        </div>
       </div>
 
       {feedbackMsg ? (
@@ -814,7 +1235,7 @@ export function TeacherDashboardClient({
               />
             </div>
             <button type="submit" className="btn-secondary min-h-11 text-sm">
-              <PlusCircle size={16} strokeWidth={1.75} aria-hidden="true" />
+              <PlusCircle size={16} aria-hidden="true" />
               Buat Kelas
             </button>
           </form>
@@ -1032,7 +1453,7 @@ export function TeacherDashboardClient({
                 onClick={() => void loadResults(selectedAssignmentId, nameQuery, statusFilter)}
                 className="btn-secondary min-h-10 text-xs"
               >
-                <RefreshCw size={15} strokeWidth={1.75} aria-hidden="true" />
+                <RefreshCw size={15} aria-hidden="true" />
                 Segarkan
               </button>
               <button
@@ -1040,7 +1461,7 @@ export function TeacherDashboardClient({
                 onClick={() => void handleExportCsv()}
                 className="btn-primary min-h-10 text-xs"
               >
-                <Download size={15} strokeWidth={1.75} aria-hidden="true" />
+                <Download size={15} aria-hidden="true" />
                 Ekspor CSV Privat
               </button>
             </div>
@@ -1171,7 +1592,7 @@ export function TeacherDashboardClient({
         className="m-auto w-[min(92vw,30rem)] rounded-[24px] border border-[#d6cec1] bg-white p-6 text-[#1f2a24] shadow-xl"
       >
         <div className="flex items-start gap-3">
-          <ShieldAlert size={22} strokeWidth={1.75} className="shrink-0 text-[#b42318]" aria-hidden="true" />
+          <ShieldAlert size={22} className="shrink-0 text-[#b42318]" aria-hidden="true" />
           <div className="space-y-1">
             <h2 id={revokeDialogTitleId} className="text-lg font-bold">
               Cabut Tugas Ini?
@@ -1213,6 +1634,271 @@ export function TeacherDashboardClient({
               className="inline-flex min-h-12 items-center rounded-full bg-[#b42318] px-5 font-bold text-white"
             >
               Ya, Cabut Tugas
+            </button>
+          </div>
+        </form>
+      </dialog>
+
+      {/* Dialog mandiri ubah kata sandi guru (Supabase Auth) */}
+      <dialog
+        ref={changePwdDialogRef}
+        aria-labelledby={changePwdDialogTitleId}
+        onClose={handleChangePwdDialogClose}
+        className="m-auto w-[min(94vw,34rem)] rounded-[24px] border border-[#d6cec1] bg-white p-6 text-[#1f2a24] shadow-2xl"
+      >
+        <div aria-live="polite" className="visually-hidden">
+          {changeLiveAnnouncement}
+        </div>
+
+        <form
+          method="POST"
+          action="/api/v1/auth/set-password"
+          onSubmit={(e) => void handleChangePwdSubmit(e)}
+          noValidate
+          className="space-y-4"
+        >
+          <div className="space-y-1">
+            <h2
+              id={changePwdDialogTitleId}
+              className="flex items-center gap-2 text-lg font-bold text-[#1f2a24]"
+            >
+              <KeyRound size={18} aria-hidden="true" />
+              Ubah Kata Sandi Akun Guru
+            </h2>
+            <p className="text-sm text-[#3a4640]">
+              Verifikasi kata sandi saat ini terlebih dahulu sebelum menyimpan
+              kata sandi baru.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor={changeCurrentPwdId}
+              className="text-sm font-bold text-[#1f2a24]"
+            >
+              Kata Sandi Saat Ini <span aria-hidden="true">*</span>
+            </label>
+            <input
+              ref={changeCurrentPwdRef}
+              id={changeCurrentPwdId}
+              name="current-password"
+              type={showChangePwds ? "text" : "password"}
+              autoComplete="current-password"
+              enterKeyHint="next"
+              autoFocus
+              required
+              value={changeCurrentPwd}
+              onChange={(e) => {
+                const next = e.target.value;
+                setChangeCurrentPwd(next);
+                setChangeCurrentTouched(true);
+                setChangeSubmitError("");
+                if (changeCurrentError && next) {
+                  setChangeCurrentError("");
+                  setChangeLiveAnnouncement("");
+                }
+              }}
+              onBlur={() => {
+                if (!changeCurrentTouched && !changeCurrentPwd) return;
+                setChangeCurrentTouched(true);
+                const err = changeCurrentPwd
+                  ? ""
+                  : "Masukkan kata sandi saat ini untuk verifikasi.";
+                setChangeCurrentError(err);
+                if (err) setChangeLiveAnnouncement(err);
+              }}
+              aria-invalid={changeCurrentError ? "true" : "false"}
+              aria-describedby={
+                changeCurrentError ? changeCurrentPwdErrId : undefined
+              }
+              className={`edmb-field-control w-full rounded-xl border bg-white px-3.5 py-2.5 text-base text-[#1f2a24] ${
+                changeCurrentError ? "border-[#b42318]" : "border-[#767676]"
+              }`}
+            />
+            {changeCurrentError ? (
+              <p
+                id={changeCurrentPwdErrId}
+                className="text-sm font-semibold text-[#b42318]"
+              >
+                {changeCurrentError}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor={changeNewPwdId}
+              className="text-sm font-bold text-[#1f2a24]"
+            >
+              Kata Sandi Baru <span aria-hidden="true">*</span>
+            </label>
+            <span id={changeNewPwdHintId} className="text-xs text-[#5b6760]">
+              Minimal 8 karakter kombinasi huruf dan angka. Boleh menempel dari
+              pengelola sandi.
+            </span>
+            <div className="relative flex items-center">
+              <input
+                ref={changeNewPwdRef}
+                id={changeNewPwdId}
+                name="new-password"
+                type={showChangePwds ? "text" : "password"}
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={128}
+                enterKeyHint="next"
+                required
+                value={changeNewPwd}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setChangeNewPwd(next);
+                  setChangeNewTouched(true);
+                  setChangeSubmitError("");
+                  if (
+                    changeNewError &&
+                    !validateNewTeacherPassword(next, changeCurrentPwd)
+                  ) {
+                    setChangeNewError("");
+                    setChangeLiveAnnouncement("");
+                  }
+                  if (changeConfirmError && changeConfirmPwd === next) {
+                    setChangeConfirmError("");
+                  }
+                }}
+                onBlur={() => {
+                  if (!changeNewTouched && !changeNewPwd) return;
+                  setChangeNewTouched(true);
+                  const err = validateNewTeacherPassword(
+                    changeNewPwd,
+                    changeCurrentPwd
+                  );
+                  setChangeNewError(err);
+                  if (err) setChangeLiveAnnouncement(err);
+                }}
+                aria-invalid={changeNewError ? "true" : "false"}
+                aria-describedby={
+                  changeNewError
+                    ? `${changeNewPwdHintId} ${changeNewPwdErrId}`
+                    : changeNewPwdHintId
+                }
+                className={`edmb-field-control w-full rounded-xl border bg-white py-2.5 pe-14 ps-3.5 text-base text-[#1f2a24] ${
+                  changeNewError ? "border-[#b42318]" : "border-[#767676]"
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowChangePwds((prev) => !prev)}
+                aria-pressed={showChangePwds}
+                aria-label={
+                  showChangePwds
+                    ? "Sembunyikan kata sandi"
+                    : "Tampilkan kata sandi"
+                }
+                aria-describedby={changeToggleWarningId}
+                className="absolute end-0.5 inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg text-[#3a4640] hover:bg-[#efe9de]"
+              >
+                {showChangePwds ? (
+                  <EyeOff size={18} aria-hidden="true" />
+                ) : (
+                  <Eye size={18} aria-hidden="true" />
+                )}
+              </button>
+              <span id={changeToggleWarningId} className="visually-hidden">
+                Peringatan: menampilkan teks akan memperlihatkan kata sandi di
+                layar.
+              </span>
+            </div>
+            {changeNewError ? (
+              <p
+                id={changeNewPwdErrId}
+                className="text-sm font-semibold text-[#b42318]"
+              >
+                {changeNewError}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor={changeConfirmPwdId}
+              className="text-sm font-bold text-[#1f2a24]"
+            >
+              Ulangi Kata Sandi Baru <span aria-hidden="true">*</span>
+            </label>
+            <input
+              ref={changeConfirmPwdRef}
+              id={changeConfirmPwdId}
+              name="confirm-password"
+              type={showChangePwds ? "text" : "password"}
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
+              enterKeyHint="done"
+              required
+              value={changeConfirmPwd}
+              onChange={(e) => {
+                const next = e.target.value;
+                setChangeConfirmPwd(next);
+                setChangeConfirmTouched(true);
+                setChangeSubmitError("");
+                if (
+                  changeConfirmError &&
+                  !validateConfirmTeacherPassword(changeNewPwd, next)
+                ) {
+                  setChangeConfirmError("");
+                  setChangeLiveAnnouncement("");
+                }
+              }}
+              onBlur={() => {
+                if (!changeConfirmTouched && !changeConfirmPwd) return;
+                setChangeConfirmTouched(true);
+                const err = validateConfirmTeacherPassword(
+                  changeNewPwd,
+                  changeConfirmPwd
+                );
+                setChangeConfirmError(err);
+                if (err) setChangeLiveAnnouncement(err);
+              }}
+              aria-invalid={changeConfirmError ? "true" : "false"}
+              aria-describedby={
+                changeConfirmError ? changeConfirmPwdErrId : undefined
+              }
+              className={`edmb-field-control w-full rounded-xl border bg-white px-3.5 py-2.5 text-base text-[#1f2a24] ${
+                changeConfirmError ? "border-[#b42318]" : "border-[#767676]"
+              }`}
+            />
+            {changeConfirmError ? (
+              <p
+                id={changeConfirmPwdErrId}
+                className="text-sm font-semibold text-[#b42318]"
+              >
+                {changeConfirmError}
+              </p>
+            ) : null}
+          </div>
+
+          {changeSubmitError ? (
+            <p
+              role="alert"
+              className="rounded-xl border border-[#b42318]/40 bg-[#fef3f2] px-4 py-3 text-sm font-semibold text-[#b42318]"
+            >
+              {changeSubmitError}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => changePwdDialogRef.current?.close()}
+              className="btn-secondary min-h-12 text-xs"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingChangePwd}
+              className="btn-primary min-h-12 text-xs disabled:opacity-60"
+            >
+              {isSubmittingChangePwd ? "Menyimpan..." : "Simpan Kata Sandi Baru"}
             </button>
           </div>
         </form>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, FileText, GraduationCap } from "lucide-react";
+import { Clock, FileText, GraduationCap } from "@/components/icons";
 import { listPublishedResourcesAsync } from "@/modules/content/service";
 
 export const revalidate = 60;
@@ -34,7 +34,7 @@ export default async function RuangGuruPage({
         </div>
 
         <Link href="/guru" className="btn-primary shrink-0">
-          <GraduationCap size={18} strokeWidth={1.75} aria-hidden="true" />
+          <GraduationCap size={18} aria-hidden="true" />
           Masuk ke Portal Guru
         </Link>
       </header>
@@ -76,7 +76,7 @@ export default async function RuangGuruPage({
               </span>
               {item.duration_minutes ? (
                 <span className="inline-flex items-center gap-1 text-[#5b6760]">
-                  <Clock size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <Clock size={14} aria-hidden="true" />
                   ±{item.duration_minutes} menit
                 </span>
               ) : null}
@@ -101,7 +101,7 @@ export default async function RuangGuruPage({
 
             <div className="flex items-center justify-between border-t border-[#efeae2] pt-3 text-xs text-[#5b6760]">
               <span className="inline-flex items-center gap-1.5 font-semibold">
-                <FileText size={15} strokeWidth={1.75} aria-hidden="true" />
+                <FileText size={15} aria-hidden="true" />
                 {item.file_label} ({item.version_label})
               </span>
               <Link href="/unduhan" className="font-bold text-[#1f4d38] underline">

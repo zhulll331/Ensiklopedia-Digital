@@ -10,7 +10,7 @@ import {
   CheckCircle2,
   LogOut,
   WifiOff,
-} from "lucide-react";
+} from "@/components/icons";
 import { isValidJoinCodeFormat, normalizeJoinCode } from "@/modules/learning/quiz";
 import type { PublicQuizQuestion } from "@/modules/learning/sample-quizzes";
 import { SkeletonStudentTask } from "./Skeletons";
@@ -431,7 +431,7 @@ export function StudentTaskClient() {
     return (
       <div className="space-y-4">
         <div className="flex items-start gap-3 rounded-2xl bg-[#fbefcf] p-4 text-sm font-semibold text-[#8a5a00]">
-          <AlertTriangle size={20} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+          <AlertTriangle size={20} className="shrink-0" aria-hidden="true" />
           <p>{unavailableMsg}</p>
         </div>
         <button
@@ -589,7 +589,7 @@ export function StudentTaskClient() {
               {saveStatus === "saved" ? "Tersimpan" : null}
               {saveStatus === "error" ? (
                 <>
-                  <WifiOff size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <WifiOff size={14} aria-hidden="true" />
                   Belum tersimpan, cek sinyalmu
                 </>
               ) : null}
@@ -637,7 +637,6 @@ export function StudentTaskClient() {
                   {checked ? (
                     <Check
                       size={20}
-                      strokeWidth={2.25}
                       className="shrink-0 text-[#2f6b4f]"
                       aria-hidden="true"
                     />
@@ -655,7 +654,7 @@ export function StudentTaskClient() {
             onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
             className="btn-secondary disabled:opacity-40"
           >
-            <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+            <ArrowLeft size={16} aria-hidden="true" />
             Sebelumnya
           </button>
 
@@ -668,7 +667,7 @@ export function StudentTaskClient() {
               className="btn-primary"
             >
               Berikutnya
-              <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+              <ArrowRight size={16} aria-hidden="true" />
             </button>
           ) : (
             <button
@@ -788,7 +787,7 @@ export function StudentTaskClient() {
       <div className="space-y-6">
         <div className="space-y-3 rounded-2xl border-2 border-[#2f6b4f] bg-[#f0f6f0] p-6">
           <div className="inline-flex items-center gap-2 text-sm font-bold text-[#166534]">
-            <CheckCircle2 size={20} strokeWidth={2} aria-hidden="true" />
+            <CheckCircle2 size={20} aria-hidden="true" />
             Jawaban Berhasil Dikirim
           </div>
           <h2 className="text-2xl font-extrabold text-[#1f2a24]">
@@ -814,7 +813,7 @@ export function StudentTaskClient() {
             onClick={handleFinishAndClear}
             className="btn-primary w-full"
           >
-            <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
+            <LogOut size={18} aria-hidden="true" />
             Selesai / Ganti Siswa
           </button>
           <Link href="/" className="btn-secondary w-full">

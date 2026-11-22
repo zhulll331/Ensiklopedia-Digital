@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "@/components/icons";
 import { AdminMfaEnrollClient } from "@/components/admin/AdminMfaEnrollClient";
 import { AdminSignOutButton } from "@/components/admin/AdminSignOutButton";
 import { resolveAdminSessionState } from "@/modules/admin/auth";
@@ -45,7 +45,7 @@ export default async function AdminMfaEnrollPage() {
         {session.status === "forbidden" ? (
           <section className="space-y-4 rounded-2xl border border-[#b42318] bg-[#fef3f2] p-5">
             <p className="flex items-center gap-2 font-bold text-[#b42318]">
-              <ShieldAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+              <ShieldAlert size={18} aria-hidden="true" />
               Akun tidak memiliki peran admin aktif.
             </p>
             <AdminSignOutButton />

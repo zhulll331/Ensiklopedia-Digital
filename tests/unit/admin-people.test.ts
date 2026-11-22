@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  adminTeacherPasswordActionSchema,
   createSchoolSchema,
   inviteTeacherSchema,
   mapAdminPeoplePostgresError,
@@ -135,5 +136,56 @@ describe("Manajemen Guru & Sekolah Admin (Fase 6)", () => {
     // Pastikan tautan guru-sekolah dan sekolah tidak pernah memakai DELETE yang mematahkan FK app.classes
     expect(sql.toLowerCase()).not.toContain("delete from app.teacher_schools");
     expect(sql.toLowerCase()).not.toContain("delete from app.schools");
+  });
+
+  it("memvalidasi adminTeacherPasswordActionSchema (Tahap 2) dan menolak field asing/lemah", () => {
+    expect(
+      adminTeacherPasswordActionSchema.safeParse({
+        mode: "send_reset_email",
+      }).success
+    ).toBe(true);
+
+    expect(
+      adminTeacherPasswordActionSchema.safeParse({
+        mode: "set_direct_password",
+        password: "SandiBaru#2026",
+        reason: "Guru lupa kata sandi dan belum menerima email kampus.",
+      }).success
+    ).toBe(true);
+
+    // Sandi < 8 karakter wajib ditolak
+    expect(
+      adminTeacherPasswordActionSchema.safeParse({
+        mode: "set_direct_password",
+        password: "pendek",
+        reason: "Alasan sah minimal lima huruf.",
+      }).success
+    ).toBe(false);
+
+    // Alasan < 5 karakter wajib ditolak
+    expect(
+      adminTeacherPasswordActionSchema.safeParse({
+        mode: "set_direct_password",
+        password: "SandiBaru#2026",
+        reason: "lupa",
+      }).success
+    ).toBe(false);
+
+    // Field asing role: 'admin' wajib ditolak .strict()
+    expect(
+      adminTeacherPasswordActionSchema.safeParse({
+        mode: "send_reset_email",
+        role: "admin",
+      }).success
+    ).toBe(false);
+
+    expect(
+      adminTeacherPasswordActionSchema.safeParse({
+        mode: "set_direct_password",
+        password: "SandiBaru#2026",
+        reason: "Alasan bantuan admin sekolah.",
+        role: "admin",
+      }).success
+    ).toBe(false);
   });
 });

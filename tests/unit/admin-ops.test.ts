@@ -3,10 +3,16 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_CONTACT_EMAIL_PLACEHOLDER,
+  DEFAULT_HERO_SLIDES,
   DEFAULT_SITE_SETTINGS,
   auditLogsQuerySchema,
+  isSafeInternalCtaHref,
+  isSafeVisualAssetUrl,
   mapAdminOpsPostgresError,
   normalizeAuditDateRange,
+  parseFeatureCardsSetting,
+  parseHeroSlidesSetting,
+  parseHomeAboutMediaSetting,
   privacyRequestCreateSchema,
   privacyRequestIdSchema,
   privacyRequestUpdateSchema,
@@ -178,5 +184,75 @@ describe("Operasional Admin: Pengaturan, Audit, Retensi, & Privasi (Fase 8)", ()
     expect(sql).toMatch(
       /revoke all on function api\.list_admin_audit_logs\(uuid, text, text, text, timestamptz, timestamptz, integer\) from public, anon, authenticated/i
     );
+  });
+
+  it("memvalidasi pengaturan visual Tahap 4 (slide banner, logo, Tentang EDMB, & migrasi 0021)", () => {
+    expect(isSafeVisualAssetUrl("/images/hero-megalitik-banyuwangi.webp")).toBe(true);
+    expect(
+      isSafeVisualAssetUrl(
+        "https://abcxyz.supabase.co/storage/v1/object/public/media-public/banner.webp"
+      )
+    ).toBe(true);
+    expect(isSafeVisualAssetUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeVisualAssetUrl("https://evil.example.com/banner.webp")).toBe(false);
+    expect(isSafeVisualAssetUrl("/images/../secret/env.webp")).toBe(false);
+
+    expect(isSafeInternalCtaHref("/ensiklopedia")).toBe(true);
+    expect(isSafeInternalCtaHref("/media?tab=video")).toBe(true);
+    expect(isSafeInternalCtaHref("https://evil.example.com")).toBe(false);
+    expect(isSafeInternalCtaHref("//evil.example.com")).toBe(false);
+
+    // Slide kosong [] atau > 6 slide wajib ditolak
+    expect(
+      updateSiteSettingsSchema.safeParse({
+        hero_slides_json: "[]",
+      }).success
+    ).toBe(false);
+    expect(
+      updateSiteSettingsSchema.safeParse({
+        hero_slides_json: JSON.stringify([
+          { ...DEFAULT_HERO_SLIDES[0], image_url: "https://evil.example.com/x.png" },
+        ]),
+      }).success
+    ).toBe(false);
+    expect(
+      updateSiteSettingsSchema.safeParse({
+        site_logo_url: "data:image/svg+xml;utf8,<svg></svg>",
+      }).success
+    ).toBe(false);
+
+    // Parser tahan banting terhadap JSON rusak & tetap menyinkronkan hero_title custom
+    const syncedSlides = parseHeroSlidesSetting("{korup", {
+      hero_title: "Judul Kustom Banyuwangi",
+      hero_subtitle: "Subjudul kustom untuk siswa SD Banyuwangi.",
+    });
+    expect(syncedSlides).toHaveLength(3);
+    expect(syncedSlides[0]?.title).toBe("Judul Kustom Banyuwangi");
+    expect(parseHomeAboutMediaSetting("bukan-json").image_url).toBe(
+      "/images/samples/peta-wilayah-umum-banyuwangi.webp"
+    );
+    expect(parseFeatureCardsSetting("bukan-json")).toHaveLength(4);
+
+    const sql0021 = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        "supabase",
+        "migrations",
+        "0021_cms_visual_settings.sql"
+      ),
+      "utf8"
+    );
+    expect(sql0021).toMatch(/api\.upsert_admin_site_settings/i);
+    expect(sql0021).toMatch(/security definer/i);
+    expect(sql0021).toMatch(/set search_path = ''/i);
+    expect(sql0021).toMatch(/private\.is_active_admin\(p_actor_id\)/i);
+    expect(sql0021).toContain("'site_logo_url'");
+    expect(sql0021).toContain("'hero_slides_json'");
+    expect(sql0021).toContain("'home_about_media_json'");
+    expect(sql0021).toContain("'feature_cards_json'");
+    expect(sql0021).toMatch(
+      /grant execute on function api\.upsert_admin_site_settings\(uuid, jsonb, text\) to service_role/i
+    );
+    expect(sql0021).not.toMatch(/\bdrop table\b|\btruncate table\b/i);
   });
 });

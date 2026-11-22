@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck } from "@/components/icons";
 import { fetchAdminCsrfToken } from "./csrf-client";
 
 export interface AdminLoginClientProps {
@@ -183,7 +183,7 @@ export function AdminLoginClient({
             onClick={() => void handleDemoLogin()}
             className="btn-primary min-h-12 disabled:opacity-60"
           >
-            <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+            <ShieldCheck size={18} aria-hidden="true" />
             {demoLoading
               ? "Memproses..."
               : "Masuk Demo Admin Lokal (Baca Sampel)"}
@@ -344,9 +344,9 @@ export function AdminLoginClient({
               className="absolute end-0.5 inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg text-[#3a4640] hover:bg-[#efe9de]"
             >
               {showPassword ? (
-                <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
+                <EyeOff size={18} aria-hidden="true" />
               ) : (
-                <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Eye size={18} aria-hidden="true" />
               )}
             </button>
             <span id={passwordWarningId} className="visually-hidden">

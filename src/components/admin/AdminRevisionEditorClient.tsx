@@ -18,7 +18,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
 import { AdminStructuredFields } from "@/components/admin/AdminStructuredFields";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
 import { validateStructuredContent } from "@/modules/admin/cms-schemas";
@@ -760,7 +760,7 @@ export function AdminRevisionEditorClient({
             </span>
             {detail.published_revision_id === detail.revision_id ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-0.5 text-[#166534]">
-                <CheckCircle2 size={13} strokeWidth={1.75} aria-hidden="true" />
+                <CheckCircle2 size={13} aria-hidden="true" />
                 Live Publik
               </span>
             ) : null}
@@ -805,12 +805,12 @@ export function AdminRevisionEditorClient({
               disabled={cloning}
               className="btn-secondary min-h-11 text-xs disabled:opacity-60"
             >
-              <CopyPlus size={15} strokeWidth={1.75} aria-hidden="true" />
+              <CopyPlus size={15} aria-hidden="true" />
               {cloning ? "Menyalin..." : "Buat Revisi Baru (v+1)"}
             </button>
           ) : null}
           <Link href="/admin/konten" className="btn-secondary min-h-11 text-xs">
-            <ArrowLeft size={15} strokeWidth={1.75} aria-hidden="true" />
+            <ArrowLeft size={15} aria-hidden="true" />
             Daftar Konten
           </Link>
         </div>
@@ -843,7 +843,7 @@ export function AdminRevisionEditorClient({
             disabled={cloning}
             className="btn-primary min-h-11 text-xs"
           >
-            <CopyPlus size={15} strokeWidth={1.75} aria-hidden="true" />
+            <CopyPlus size={15} aria-hidden="true" />
             Buat Revisi Baru (v+1)
           </button>
         </div>
@@ -883,11 +883,10 @@ export function AdminRevisionEditorClient({
                 {isDone ? (
                   <CheckCircle2
                     size={14}
-                    strokeWidth={1.75}
                     aria-hidden="true"
                   />
                 ) : (
-                  <Clock3 size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <Clock3 size={14} aria-hidden="true" />
                 )}
                 <span>
                   {idx + 1}. {REVISION_STATUS_LABELS[step]}
@@ -913,7 +912,7 @@ export function AdminRevisionEditorClient({
                       : "btn-secondary min-h-11 text-xs disabled:opacity-55"
                 }
               >
-                <Send size={14} strokeWidth={1.75} aria-hidden="true" />
+                <Send size={14} aria-hidden="true" />
                 {action.label}
               </button>
             ))}
@@ -949,7 +948,7 @@ export function AdminRevisionEditorClient({
                   disabled={savingDraft}
                   className="btn-primary min-h-11 text-xs disabled:opacity-60"
                 >
-                  <Save size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <Save size={15} aria-hidden="true" />
                   {savingDraft ? "Menyimpan..." : "Simpan Draf"}
                 </button>
               ) : null}
@@ -960,7 +959,7 @@ export function AdminRevisionEditorClient({
                 role="status"
                 className="flex items-center gap-2 rounded-xl border border-[#166534]/30 bg-[#dcfce7] px-3 py-2 text-xs font-bold text-[#166534]"
               >
-                <CheckCircle2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                <CheckCircle2 size={15} aria-hidden="true" />
                 <span>{saveMessage}</span>
               </p>
             ) : null}
@@ -970,7 +969,7 @@ export function AdminRevisionEditorClient({
                 role="alert"
                 className="flex items-center gap-2 rounded-xl border border-[#b42318]/30 bg-[#fde8e6] px-3 py-2 text-xs font-bold text-[#b42318]"
               >
-                <AlertCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle size={15} aria-hidden="true" />
                 <span>Kesalahan: {saveError}</span>
               </p>
             ) : null}
@@ -1007,7 +1006,7 @@ export function AdminRevisionEditorClient({
                   id={`${baseId}-title-err`}
                   className="flex items-center gap-1 text-xs font-semibold text-[#b42318]"
                 >
-                  <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <AlertCircle size={14} aria-hidden="true" />
                   <span>Kesalahan: {titleError}</span>
                 </p>
               ) : null}
@@ -1057,7 +1056,7 @@ export function AdminRevisionEditorClient({
               </div>
               {gradesError ? (
                 <p className="flex items-center gap-1 text-xs font-semibold text-[#b42318]">
-                  <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <AlertCircle size={14} aria-hidden="true" />
                   <span>Kesalahan: {gradesError}</span>
                 </p>
               ) : null}
@@ -1081,7 +1080,7 @@ export function AdminRevisionEditorClient({
                   disabled={savingDraft}
                   className="btn-primary min-h-12 text-sm disabled:opacity-60"
                 >
-                  <Save size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <Save size={16} aria-hidden="true" />
                   {savingDraft ? "Menyimpan..." : "Simpan Draf"}
                 </button>
               </div>
@@ -1283,7 +1282,7 @@ export function AdminRevisionEditorClient({
                   disabled={submittingReview}
                   className="btn-secondary min-h-11 text-xs disabled:opacity-60"
                 >
-                  <FileCheck2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <FileCheck2 size={15} aria-hidden="true" />
                   {submittingReview ? "Mencatat..." : "Catat Validasi"}
                 </button>
               </form>
@@ -1307,21 +1306,20 @@ export function AdminRevisionEditorClient({
               </h2>
               {detail.status === "published" ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-0.5 text-xs font-bold text-[#166534]">
-                  <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <ShieldCheck size={14} aria-hidden="true" />
                   Terbit
                 </span>
               ) : publishGate.ready ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-0.5 text-xs font-bold text-[#166534]">
                   <CheckCircle2
                     size={14}
-                    strokeWidth={1.75}
                     aria-hidden="true"
                   />
                   Lolos Gate
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#fbefcf] px-2.5 py-0.5 text-xs font-bold text-[#8a5a00]">
-                  <ShieldAlert size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <ShieldAlert size={14} aria-hidden="true" />
                   Terkunci
                 </span>
               )}
@@ -1356,7 +1354,7 @@ export function AdminRevisionEditorClient({
               disabled={!publishGate.ready || !isSupabaseLive || publishing}
               className="btn-primary min-h-12 w-full text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <ShieldCheck size={17} strokeWidth={1.75} aria-hidden="true" />
+              <ShieldCheck size={17} aria-hidden="true" />
               Terbitkan Revisi ke Publik
             </button>
           </section>
@@ -1422,7 +1420,6 @@ export function AdminRevisionEditorClient({
                         >
                           <Trash2
                             size={12}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Lepas
@@ -1462,7 +1459,7 @@ export function AdminRevisionEditorClient({
                         onClick={handleAttachSelectedSource}
                         className="btn-secondary min-h-11 text-xs"
                       >
-                        <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                        <Plus size={14} aria-hidden="true" />
                         Tautkan
                       </button>
                     </div>
@@ -1627,7 +1624,6 @@ export function AdminRevisionEditorClient({
                         >
                           <Trash2
                             size={12}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Lepas
@@ -1677,7 +1673,7 @@ export function AdminRevisionEditorClient({
                     onClick={handleAttachMedia}
                     className="btn-secondary min-h-11 text-xs"
                   >
-                    <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <Plus size={14} aria-hidden="true" />
                     Tautkan
                   </button>
                 </div>
@@ -1709,7 +1705,7 @@ export function AdminRevisionEditorClient({
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#efeae2] bg-[#faf6ee]/50 p-2.5"
                   >
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[#1f2a24]">
-                      <Link2 size={13} strokeWidth={1.75} aria-hidden="true" />
+                      <Link2 size={13} aria-hidden="true" />
                       {lnk.target_title} ({lnk.relation_type})
                     </span>
                     {canEditDraft ? (
@@ -1860,7 +1856,7 @@ export function AdminRevisionEditorClient({
                   className="inline-flex items-center gap-1 font-bold text-[#1f4d38] underline"
                 >
                   Verifikasi Ulang MFA Sekarang
-                  <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <ExternalLink size={13} aria-hidden="true" />
                 </Link>
               ) : null}
             </div>
@@ -1922,7 +1918,7 @@ export function AdminRevisionEditorClient({
                   className="inline-flex items-center gap-1 font-bold text-[#1f4d38] underline"
                 >
                   Verifikasi Ulang MFA Sekarang
-                  <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <ExternalLink size={13} aria-hidden="true" />
                 </Link>
               ) : null}
             </div>
@@ -1943,7 +1939,7 @@ export function AdminRevisionEditorClient({
               onClick={() => void handleConfirmPublish()}
               className="btn-primary min-h-12 text-xs disabled:opacity-60"
             >
-              <ShieldCheck size={16} strokeWidth={1.75} aria-hidden="true" />
+              <ShieldCheck size={16} aria-hidden="true" />
               {publishing ? "Menerbitkan..." : "Ya, Terbitkan Sekarang"}
             </button>
           </div>

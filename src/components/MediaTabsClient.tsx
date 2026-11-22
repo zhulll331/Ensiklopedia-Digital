@@ -3,8 +3,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ExternalLink, Play } from "lucide-react";
+import { ExternalLink, Play } from "@/components/icons";
 import { detectExternalMediaPreview } from "@/modules/admin/external-media";
+import { shouldSkipImageOptimization } from "@/modules/content/media-helpers";
 import { GalleryLightbox } from "./GalleryLightbox";
 import type {
   SampleGlossaryEntry,
@@ -227,7 +228,10 @@ export function MediaTabsClient({
                           alt={vid.poster_alt}
                           width={800}
                           height={450}
-                          unoptimized
+                          sizes="(min-width: 768px) 50vw, 100vw"
+                          unoptimized={shouldSkipImageOptimization(
+                            mediaPreview.posterUrl ?? vid.poster_src
+                          )}
                           referrerPolicy="no-referrer"
                           className="aspect-video w-full object-cover"
                         />
@@ -248,7 +252,6 @@ export function MediaTabsClient({
                           >
                             <Play
                               size={14}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             Putar Video
@@ -273,7 +276,8 @@ export function MediaTabsClient({
                         alt={vid.poster_alt}
                         width={800}
                         height={450}
-                        unoptimized
+                        sizes="(min-width: 768px) 50vw, 100vw"
+                        unoptimized={shouldSkipImageOptimization(vid.poster_src)}
                         referrerPolicy="no-referrer"
                         className="aspect-video w-full object-cover"
                       />
@@ -289,7 +293,6 @@ export function MediaTabsClient({
                         >
                           <ExternalLink
                             size={14}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Buka Video di Tab Baru
@@ -303,7 +306,8 @@ export function MediaTabsClient({
                         alt={vid.poster_alt}
                         width={800}
                         height={450}
-                        unoptimized
+                        sizes="(min-width: 768px) 50vw, 100vw"
+                        unoptimized={shouldSkipImageOptimization(vid.poster_src)}
                         className="aspect-video w-full object-cover"
                       />
                       <p className="bg-[#efeae2] px-4 py-2 text-xs font-semibold text-[#3a4640]">

@@ -11,7 +11,7 @@ import {
   CopyPlus,
   Plus,
   ShieldAlert,
-} from "lucide-react";
+} from "@/components/icons";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
 import {
   CONTENT_SLUG_REGEX,
@@ -268,7 +268,7 @@ export function AdminContentsClient({
             }
             className="btn-primary min-h-12 text-xs disabled:cursor-not-allowed disabled:opacity-55"
           >
-            <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+            <Plus size={16} aria-hidden="true" />
             Buat Konten Baru
           </button>
           <Link href="/admin" className="btn-secondary min-h-12 text-xs">
@@ -390,7 +390,7 @@ export function AdminContentsClient({
           role="alert"
           className="flex items-center gap-2 rounded-xl border border-[#b42318]/30 bg-[#fde8e6] px-4 py-3 text-sm font-semibold text-[#b42318]"
         >
-          <AlertCircle size={17} strokeWidth={1.75} aria-hidden="true" />
+          <AlertCircle size={17} aria-hidden="true" />
           <span>Kesalahan: {cloneError}</span>
         </p>
       ) : null}
@@ -468,13 +468,11 @@ export function AdminContentsClient({
                         {rev.status === "published" ? (
                           <CheckCircle2
                             size={14}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                         ) : (
                           <Clock3
                             size={14}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                         )}
@@ -487,7 +485,6 @@ export function AdminContentsClient({
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-1 text-xs font-bold text-[#166534]">
                             <CheckCircle2
                               size={14}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             Terbit (Immutable)
@@ -496,7 +493,6 @@ export function AdminContentsClient({
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-1 text-xs font-bold text-[#166534]">
                             <CheckCircle2
                               size={14}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             Siap Terbit
@@ -505,7 +501,6 @@ export function AdminContentsClient({
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#fbefcf] px-2.5 py-1 text-xs font-bold text-[#8a5a00]">
                             <ShieldAlert
                               size={14}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             Belum Lolos ({rev.publish_gate.missingRequirements.length} syarat)
@@ -522,7 +517,6 @@ export function AdminContentsClient({
                           Buka Editor
                           <ArrowRight
                             size={13}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                         </Link>
@@ -535,7 +529,6 @@ export function AdminContentsClient({
                           >
                             <CopyPlus
                               size={13}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             {cloningId === rev.revision_id
@@ -569,7 +562,7 @@ export function AdminContentsClient({
           {nextCursorHref ? (
             <Link href={nextCursorHref} className="btn-primary min-h-11 text-xs">
               Muat Halaman Berikutnya
-              <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+              <ArrowRight size={15} aria-hidden="true" />
             </Link>
           ) : null}
         </nav>
@@ -657,7 +650,7 @@ export function AdminContentsClient({
                 id={`${baseId}-create-title-err`}
                 className="flex items-center gap-1.5 text-xs font-semibold text-[#b42318]"
               >
-                <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle size={14} aria-hidden="true" />
                 <span>Kesalahan: {fieldErrors.title}</span>
               </p>
             ) : null}
@@ -711,7 +704,7 @@ export function AdminContentsClient({
                 id={`${baseId}-create-slug-err`}
                 className="flex items-center gap-1.5 text-xs font-semibold text-[#b42318]"
               >
-                <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle size={14} aria-hidden="true" />
                 <span>Kesalahan: {fieldErrors.slug}</span>
               </p>
             ) : null}
@@ -762,7 +755,7 @@ export function AdminContentsClient({
             </div>
             {fieldErrors.grades ? (
               <p className="flex items-center gap-1.5 text-xs font-semibold text-[#b42318]">
-                <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle size={14} aria-hidden="true" />
                 <span>Kesalahan: {fieldErrors.grades}</span>
               </p>
             ) : null}
@@ -773,7 +766,7 @@ export function AdminContentsClient({
               role="alert"
               className="flex items-center gap-2 rounded-xl border border-[#b42318]/30 bg-[#fde8e6] px-3 py-2 text-sm font-semibold text-[#b42318]"
             >
-              <AlertCircle size={16} strokeWidth={1.75} aria-hidden="true" />
+              <AlertCircle size={16} aria-hidden="true" />
               <span>Kesalahan: {submitError}</span>
             </p>
           ) : null}

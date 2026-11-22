@@ -16,7 +16,7 @@ import {
   Send,
   ShieldCheck,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   AdminQuizPreviewPanel,
   type PreviewQuizQuestion,
@@ -552,7 +552,7 @@ export function AdminQuizEditorClient({
               onClick={() => void handleSaveDraft()}
               className="btn-primary min-h-12 text-xs disabled:opacity-55"
             >
-              <Save size={15} strokeWidth={1.75} aria-hidden="true" />
+              <Save size={15} aria-hidden="true" />
               {saving ? "Menyimpan..." : "Simpan Draf"}
             </button>
           ) : null}
@@ -563,7 +563,7 @@ export function AdminQuizEditorClient({
               onClick={() => void handleCreateNewRevision()}
               className="btn-secondary min-h-12 text-xs disabled:opacity-55"
             >
-              <CopyPlus size={15} strokeWidth={1.75} aria-hidden="true" />
+              <CopyPlus size={15} aria-hidden="true" />
               {cloning ? "Menyalin..." : "Buat Revisi Baru (v+1)"}
             </button>
           ) : null}
@@ -614,7 +614,6 @@ export function AdminQuizEditorClient({
         >
           <AlertTriangle
             size={18}
-            strokeWidth={1.75}
             className="mt-0.5 shrink-0"
             aria-hidden="true"
           />
@@ -686,7 +685,7 @@ export function AdminQuizEditorClient({
           role="status"
           className="flex items-center gap-2 rounded-xl border border-[#166534]/30 bg-[#dcfce7] px-4 py-3 text-xs font-bold text-[#166534]"
         >
-          <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+          <CheckCircle2 size={16} aria-hidden="true" />
           <span>{saveMessage ?? actionMessage}</span>
         </p>
       ) : null}
@@ -696,7 +695,7 @@ export function AdminQuizEditorClient({
           role="alert"
           className="flex items-center gap-2 rounded-xl border border-[#b42318]/30 bg-[#fde8e6] px-4 py-3 text-xs font-bold text-[#b42318]"
         >
-          <AlertCircle size={16} strokeWidth={1.75} aria-hidden="true" />
+          <AlertCircle size={16} aria-hidden="true" />
           <span>Kesalahan: {saveError ?? actionError}</span>
         </p>
       ) : null}
@@ -871,7 +870,7 @@ export function AdminQuizEditorClient({
                 onClick={handleAddQuestion}
                 className="btn-secondary min-h-11 text-xs disabled:opacity-55"
               >
-                <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
+                <Plus size={15} aria-hidden="true" />
                 Tambah Soal
               </button>
             ) : null}
@@ -908,7 +907,7 @@ export function AdminQuizEditorClient({
                             className="btn-secondary min-h-9 px-2.5 text-xs disabled:opacity-45"
                             aria-label={`Geser Soal ${qIdx + 1} ke atas`}
                           >
-                            <ArrowUp size={13} strokeWidth={1.75} aria-hidden="true" />
+                            <ArrowUp size={13} aria-hidden="true" />
                             Naik
                           </button>
                           <button
@@ -918,7 +917,7 @@ export function AdminQuizEditorClient({
                             className="btn-secondary min-h-9 px-2.5 text-xs disabled:opacity-45"
                             aria-label={`Geser Soal ${qIdx + 1} ke bawah`}
                           >
-                            <ArrowDown size={13} strokeWidth={1.75} aria-hidden="true" />
+                            <ArrowDown size={13} aria-hidden="true" />
                             Turun
                           </button>
                           <button
@@ -926,7 +925,7 @@ export function AdminQuizEditorClient({
                             onClick={() => removeQuestion(qIdx)}
                             className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#b42318]/40 bg-[#fde8e6] px-3 py-1 text-xs font-bold text-[#b42318]"
                           >
-                            <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
+                            <Trash2 size={13} aria-hidden="true" />
                             Hapus Soal
                           </button>
                         </div>
@@ -1065,7 +1064,7 @@ export function AdminQuizEditorClient({
                           }
                           className="btn-secondary min-h-10 text-xs"
                         >
-                          <Plus size={13} strokeWidth={1.75} aria-hidden="true" />
+                          <Plus size={13} aria-hidden="true" />
                           Tambah Pilihan (Maks 4)
                         </button>
                       ) : null}
@@ -1238,7 +1237,7 @@ export function AdminQuizEditorClient({
                 disabled={saving}
                 className="btn-primary min-h-12 text-sm disabled:opacity-55"
               >
-                <Save size={16} strokeWidth={1.75} aria-hidden="true" />
+                <Save size={16} aria-hidden="true" />
                 {saving ? "Menyimpan..." : "Simpan Perubahan Draf"}
               </button>
             </div>
@@ -1456,9 +1455,9 @@ export function AdminQuizEditorClient({
               }
             >
               {chk.ok ? (
-                <CheckCircle2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                <CheckCircle2 size={15} aria-hidden="true" />
               ) : (
-                <AlertCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle size={15} aria-hidden="true" />
               )}
               <span>{chk.label}</span>
               {chk.detail ? (
@@ -1483,7 +1482,7 @@ export function AdminQuizEditorClient({
                     : "btn-secondary min-h-12 text-xs disabled:opacity-55"
               }
             >
-              <Send size={14} strokeWidth={1.75} aria-hidden="true" />
+              <Send size={14} aria-hidden="true" />
               {spec.label}
             </button>
           ))}
@@ -1499,7 +1498,7 @@ export function AdminQuizEditorClient({
               }}
               className="btn-primary min-h-12 text-xs disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <ShieldCheck size={15} strokeWidth={1.75} aria-hidden="true" />
+              <ShieldCheck size={15} aria-hidden="true" />
               Terbitkan Kuis ke Aplikasi
             </button>
           ) : null}
@@ -1574,7 +1573,7 @@ export function AdminQuizEditorClient({
                   className="inline-flex items-center gap-1 font-bold text-[#1f4d38] underline"
                 >
                   Verifikasi Ulang MFA Sekarang
-                  <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <ExternalLink size={13} aria-hidden="true" />
                 </Link>
               ) : null}
             </div>
@@ -1636,7 +1635,7 @@ export function AdminQuizEditorClient({
                   className="inline-flex items-center gap-1 font-bold text-[#1f4d38] underline"
                 >
                   Verifikasi Ulang MFA Sekarang
-                  <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <ExternalLink size={13} aria-hidden="true" />
                 </Link>
               ) : null}
             </div>

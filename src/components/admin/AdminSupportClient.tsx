@@ -12,7 +12,7 @@ import {
   Lock,
   ShieldAlert,
   ShieldOff,
-} from "lucide-react";
+} from "@/components/icons";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
 import { SkeletonSupportResults } from "@/components/Skeletons";
 import {
@@ -378,7 +378,6 @@ export function AdminSupportClient({
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#8a5a00]/30 bg-[#fbefcf]/65 p-4 text-xs text-[#6b4400]">
         <Lock
           size={18}
-          strokeWidth={1.75}
           className="mt-0.5 shrink-0"
           aria-hidden="true"
         />
@@ -429,7 +428,6 @@ export function AdminSupportClient({
             <div className="flex items-start gap-3">
               <ShieldAlert
                 size={22}
-                strokeWidth={1.75}
                 className="mt-0.5 shrink-0 text-[#b42318]"
                 aria-hidden="true"
               />
@@ -468,7 +466,7 @@ export function AdminSupportClient({
               onClick={() => void handleLoadLimitedResults(activeSession.id)}
               className="btn-primary min-h-12 text-xs disabled:opacity-60"
             >
-              <Eye size={15} strokeWidth={1.75} aria-hidden="true" />
+              <Eye size={15} aria-hidden="true" />
               {loadingResults
                 ? "Memuat kiriman terbatas..."
                 : loadedResults
@@ -482,7 +480,7 @@ export function AdminSupportClient({
               onClick={() => confirmRevokeDialogRef.current?.showModal()}
               className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#b42318] bg-[#b42318] px-4 py-2 text-xs font-bold text-white hover:bg-[#8f1c13] disabled:opacity-60"
             >
-              <ShieldOff size={15} strokeWidth={1.75} aria-hidden="true" />
+              <ShieldOff size={15} aria-hidden="true" />
               Cabut Akses Dukungan
             </button>
           </div>
@@ -494,7 +492,7 @@ export function AdminSupportClient({
           role="status"
           className="flex items-center gap-2 rounded-xl border border-[#166534]/30 bg-[#dcfce7] px-4 py-3 text-xs font-bold text-[#166534]"
         >
-          <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+          <CheckCircle2 size={16} aria-hidden="true" />
           <span>{pageMessage}</span>
         </p>
       ) : null}
@@ -504,7 +502,7 @@ export function AdminSupportClient({
           role="alert"
           className="flex items-center gap-2 rounded-xl border border-[#b42318]/40 bg-[#fef3f2] px-4 py-3 text-xs font-semibold text-[#b42318]"
         >
-          <AlertCircle size={16} strokeWidth={1.75} aria-hidden="true" />
+          <AlertCircle size={16} aria-hidden="true" />
           <span>Kesalahan: {resultsErr}</span>
         </p>
       ) : null}
@@ -530,7 +528,7 @@ export function AdminSupportClient({
               </p>
             </div>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#fde8e6] px-3 py-1 text-xs font-bold text-[#b42318]">
-              <Clock3 size={13} strokeWidth={1.75} aria-hidden="true" />
+              <Clock3 size={13} aria-hidden="true" />
               Kedaluwarsa: {formatJakartaTime(loadedResults.session.expires_at)}
             </span>
           </div>
@@ -674,7 +672,7 @@ export function AdminSupportClient({
                 className="inline-flex items-center gap-1 font-bold text-[#1f4d38] underline"
               >
                 Verifikasi Ulang MFA Sekarang
-                <ExternalLink size={13} strokeWidth={1.75} aria-hidden="true" />
+                <ExternalLink size={13} aria-hidden="true" />
               </Link>
             ) : null}
           </div>
@@ -833,7 +831,7 @@ export function AdminSupportClient({
               }
               className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#b42318] bg-[#b42318] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#8f1c13] disabled:opacity-55"
             >
-              <ShieldAlert size={15} strokeWidth={1.75} aria-hidden="true" />
+              <ShieldAlert size={15} aria-hidden="true" />
               {activeSession
                 ? "Cabut sesi aktif terlebih dahulu"
                 : "Buka Mode Dukungan"}
@@ -1002,7 +1000,6 @@ export function AdminSupportClient({
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#fde8e6] px-2.5 py-0.5 font-bold text-[#b42318]">
                           <ShieldAlert
                             size={12}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Aktif

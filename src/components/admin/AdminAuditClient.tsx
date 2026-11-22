@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { AlertCircle, Filter, Lock, ScrollText, ShieldCheck } from "lucide-react";
+import { AlertCircle, Filter, Lock, ScrollText, ShieldCheck } from "@/components/icons";
 import type { AdminAuditLogRow } from "@/modules/admin/ops-service";
 
 export interface AdminAuditClientProps {
@@ -127,7 +127,6 @@ export function AdminAuditClient({
         <div className="flex items-start gap-2.5 rounded-2xl border border-[#e0a526] bg-[#fbefcf] px-4 py-3 text-sm text-[#1f2a24]">
           <Lock
             size={18}
-            strokeWidth={1.75}
             className="mt-0.5 shrink-0 text-[#8a5a00]"
             aria-hidden="true"
           />
@@ -162,7 +161,6 @@ export function AdminAuditClient({
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#d6cec1] bg-[#faf6ee] px-4 py-3 text-xs text-[#3a4640]">
         <ShieldCheck
           size={18}
-          strokeWidth={1.75}
           className="mt-0.5 shrink-0 text-[#2f6b4f]"
           aria-hidden="true"
         />

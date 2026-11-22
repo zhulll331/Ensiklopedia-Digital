@@ -9,12 +9,15 @@ import {
   CheckCircle2,
   Clock3,
   ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
   School,
   ShieldAlert,
   UserCheck,
   UserPlus,
   UserX,
-} from "lucide-react";
+} from "@/components/icons";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
 import {
   TEACHER_STATUSES,
@@ -102,6 +105,29 @@ export function AdminTeachersClient({
   const [statusSubmitErr, setStatusSubmitErr] = useState<string | null>(null);
   const [statusNeedsReauth, setStatusNeedsReauth] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  // Dialog 4: Kelola Kata Sandi & Tautan Undangan/Reset Guru
+  const passwordDialogRef = useRef<HTMLDialogElement>(null);
+  const pwdNewRef = useRef<HTMLInputElement>(null);
+  const pwdConfirmRef = useRef<HTMLInputElement>(null);
+  const pwdReasonRef = useRef<HTMLTextAreaElement>(null);
+  const [passwordTarget, setPasswordTarget] = useState<AdminTeacherRow | null>(
+    null
+  );
+  const [pwdMode, setPwdMode] = useState<
+    "send_reset_email" | "set_direct_password"
+  >("send_reset_email");
+  const [pwdNew, setPwdNew] = useState("");
+  const [pwdConfirm, setPwdConfirm] = useState("");
+  const [showDirectPwd, setShowDirectPwd] = useState(false);
+  const [pwdReason, setPwdReason] = useState("");
+  const [pwdNewErr, setPwdNewErr] = useState<string | null>(null);
+  const [pwdConfirmErr, setPwdConfirmErr] = useState<string | null>(null);
+  const [pwdReasonErr, setPwdReasonErr] = useState<string | null>(null);
+  const [pwdSubmitErr, setPwdSubmitErr] = useState<string | null>(null);
+  const [pwdNeedsReauth, setPwdNeedsReauth] = useState(false);
+  const [pwdLiveAnnouncement, setPwdLiveAnnouncement] = useState("");
+  const [savingPwdAction, setSavingPwdAction] = useState(false);
 
   function validateEmail(val: string): string | undefined {
     const trimmed = val.trim();
@@ -365,6 +391,168 @@ export function AdminTeachersClient({
     }
   }
 
+  function validateAdminDirectPassword(val: string): string | null {
+    if (!val) return "Masukkan kata sandi baru untuk akun guru ini.";
+    if (val.length < 8) return "Kata sandi baru minimal 8 karakter.";
+    if (val.length > 128) return "Kata sandi baru maksimal 128 karakter.";
+    return null;
+  }
+
+  function validateAdminDirectConfirm(
+    password: string,
+    confirm: string
+  ): string | null {
+    if (!confirm) return "Ulangi kata sandi baru untuk memastikan cocok.";
+    if (confirm !== password) return "Konfirmasi kata sandi tidak sama.";
+    return null;
+  }
+
+  function validateAdminPwdReason(val: string): string | null {
+    const trimmed = val.trim();
+    if (trimmed.length < 5) {
+      return "Alasan penyetelan kata sandi minimal 5 karakter wajib diisi.";
+    }
+    if (trimmed.length > 240) return "Alasan maksimal 240 karakter.";
+    return null;
+  }
+
+  function openPasswordDialog(teacher: AdminTeacherRow) {
+    setPasswordTarget(teacher);
+    setPwdMode(
+      teacher.status === "suspended"
+        ? "set_direct_password"
+        : "send_reset_email"
+    );
+    setPwdNew("");
+    setPwdConfirm("");
+    setShowDirectPwd(false);
+    setPwdReason("");
+    setPwdNewErr(null);
+    setPwdConfirmErr(null);
+    setPwdReasonErr(null);
+    setPwdSubmitErr(null);
+    setPwdNeedsReauth(false);
+    setPwdLiveAnnouncement("");
+    passwordDialogRef.current?.showModal();
+  }
+
+  function handlePasswordDialogClose(
+    e: React.SyntheticEvent<HTMLDialogElement>
+  ) {
+    e.currentTarget.returnValue = "";
+    setPwdNew("");
+    setPwdConfirm("");
+    setShowDirectPwd(false);
+    setPwdReason("");
+    setPwdNewErr(null);
+    setPwdConfirmErr(null);
+    setPwdReasonErr(null);
+    setPwdSubmitErr(null);
+    setPwdNeedsReauth(false);
+    setPwdLiveAnnouncement("");
+  }
+
+  async function handlePasswordActionSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!passwordTarget || !isSupabaseLive) return;
+    setPwdSubmitErr(null);
+    setPwdNeedsReauth(false);
+    setPageMessage(null);
+    setPageError(null);
+
+    if (pwdMode === "set_direct_password") {
+      const newErr = validateAdminDirectPassword(pwdNew);
+      const confirmErr = validateAdminDirectConfirm(pwdNew, pwdConfirm);
+      const reasonErr = validateAdminPwdReason(pwdReason);
+
+      setPwdNewErr(newErr);
+      setPwdConfirmErr(confirmErr);
+      setPwdReasonErr(reasonErr);
+
+      if (newErr) {
+        setPwdLiveAnnouncement(newErr);
+        pwdNewRef.current?.focus();
+        return;
+      }
+      if (confirmErr) {
+        setPwdLiveAnnouncement(confirmErr);
+        pwdConfirmRef.current?.focus();
+        return;
+      }
+      if (reasonErr) {
+        setPwdLiveAnnouncement(reasonErr);
+        pwdReasonRef.current?.focus();
+        return;
+      }
+    }
+
+    setSavingPwdAction(true);
+    try {
+      const csrf = await fetchAdminCsrfToken();
+      const payload =
+        pwdMode === "send_reset_email"
+          ? { mode: "send_reset_email" as const }
+          : {
+              mode: "set_direct_password" as const,
+              password: pwdNew,
+              reason: pwdReason.trim(),
+            };
+
+      const res = await fetch(
+        `/api/v1/admin/teachers/${passwordTarget.user_id}/password`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrf,
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg =
+          json?.error?.message ?? "Gagal memproses pengaturan kata sandi guru.";
+        setPwdSubmitErr(msg);
+        setPwdNeedsReauth(
+          res.status === 403 && /verifikasi ulang|MFA/i.test(msg)
+        );
+        setPwdLiveAnnouncement(msg);
+        return;
+      }
+
+      const targetName = passwordTarget.display_name;
+      const targetEmail = passwordTarget.email ?? "email akun guru";
+      const deliveryMethod = json?.data?.delivery_method;
+
+      setPwdNew("");
+      setPwdConfirm("");
+      setPwdReason("");
+      setShowDirectPwd(false);
+      passwordDialogRef.current?.close();
+
+      if (pwdMode === "send_reset_email") {
+        setPageMessage(
+          deliveryMethod === "invite"
+            ? `Tautan undangan ulang berhasil dikirim ke ${targetEmail} untuk ${targetName}.`
+            : `Tautan atur ulang kata sandi berhasil dikirim ke ${targetEmail} untuk ${targetName}.`
+        );
+      } else {
+        setPageMessage(
+          `Kata sandi sementara untuk ${targetName} berhasil disetel. Sampaikan melalui saluran privat dan anjurkan guru segera menggantinya dari Portal Guru.`
+        );
+      }
+      router.refresh();
+    } catch {
+      const msg =
+        "Terjadi gangguan jaringan saat memproses pengaturan kata sandi guru.";
+      setPwdSubmitErr(msg);
+      setPwdLiveAnnouncement(msg);
+    } finally {
+      setSavingPwdAction(false);
+    }
+  }
+
   return (
     <main className="space-y-6 rounded-[24px] border border-[#d6cec1] bg-white p-6 sm:p-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -385,7 +573,7 @@ export function AdminTeachersClient({
             prefetch={false}
             className="btn-secondary min-h-12 text-xs"
           >
-            <School size={15} strokeWidth={1.75} aria-hidden="true" />
+            <School size={15} aria-hidden="true" />
             Daftar Sekolah
           </Link>
           <button
@@ -394,7 +582,7 @@ export function AdminTeachersClient({
             disabled={!isSupabaseLive}
             className="btn-primary min-h-12 text-xs disabled:opacity-55"
           >
-            <UserPlus size={15} strokeWidth={1.75} aria-hidden="true" />
+            <UserPlus size={15} aria-hidden="true" />
             Undang Guru Baru
           </button>
         </div>
@@ -404,7 +592,6 @@ export function AdminTeachersClient({
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#8a5a00]/30 bg-[#fbefcf]/65 p-4 text-xs text-[#6b4400]">
         <ShieldAlert
           size={18}
-          strokeWidth={1.75}
           className="mt-0.5 shrink-0"
           aria-hidden="true"
         />
@@ -488,7 +675,7 @@ export function AdminTeachersClient({
           role="status"
           className="flex items-center gap-2 rounded-xl border border-[#166534]/30 bg-[#dcfce7] px-4 py-3 text-xs font-bold text-[#166534]"
         >
-          <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+          <CheckCircle2 size={16} aria-hidden="true" />
           <span>{pageMessage}</span>
         </p>
       ) : null}
@@ -498,7 +685,7 @@ export function AdminTeachersClient({
           role="alert"
           className="flex items-center gap-2 rounded-xl border border-[#b42318]/30 bg-[#fde8e6] px-4 py-3 text-xs font-bold text-[#b42318]"
         >
-          <AlertCircle size={16} strokeWidth={1.75} aria-hidden="true" />
+          <AlertCircle size={16} aria-hidden="true" />
           <span>Kesalahan: {pageError}</span>
         </p>
       ) : null}
@@ -645,7 +832,6 @@ export function AdminTeachersClient({
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-0.5 font-bold text-[#166534]">
                         <CheckCircle2
                           size={13}
-                          strokeWidth={1.75}
                           aria-hidden="true"
                         />
                         {TEACHER_STATUS_LABELS.active}
@@ -654,7 +840,6 @@ export function AdminTeachersClient({
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#fbefcf] px-2.5 py-0.5 font-bold text-[#8a5a00]">
                         <Clock3
                           size={13}
-                          strokeWidth={1.75}
                           aria-hidden="true"
                         />
                         {TEACHER_STATUS_LABELS.invited}
@@ -663,7 +848,6 @@ export function AdminTeachersClient({
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#fde8e6] px-2.5 py-0.5 font-bold text-[#b42318]">
                         <Ban
                           size={13}
-                          strokeWidth={1.75}
                           aria-hidden="true"
                         />
                         {TEACHER_STATUS_LABELS.suspended}
@@ -706,6 +890,19 @@ export function AdminTeachersClient({
                         Profil &amp; Sekolah
                       </button>
 
+                      <button
+                        type="button"
+                        disabled={!isSupabaseLive}
+                        onClick={() => openPasswordDialog(teacher)}
+                        className="btn-secondary min-h-11 text-xs disabled:opacity-55"
+                      >
+                        <KeyRound
+                          size={14}
+                          aria-hidden="true"
+                        />
+                        Kata Sandi
+                      </button>
+
                       {teacher.status === "suspended" ? (
                         <button
                           type="button"
@@ -715,7 +912,6 @@ export function AdminTeachersClient({
                         >
                           <UserCheck
                             size={14}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Aktifkan
@@ -729,7 +925,6 @@ export function AdminTeachersClient({
                         >
                           <UserX
                             size={14}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           Suspensi
@@ -1161,7 +1356,6 @@ export function AdminTeachersClient({
                     Verifikasi Ulang MFA Sekarang
                     <ExternalLink
                       size={13}
-                      strokeWidth={1.75}
                       aria-hidden="true"
                     />
                   </Link>
@@ -1192,6 +1386,364 @@ export function AdminTeachersClient({
                   : nextStatus === "suspended"
                     ? "Konfirmasi Suspensi"
                     : "Aktifkan Guru"}
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </dialog>
+
+      {/* Dialog Native 4: Kelola Kata Sandi & Tautan Undangan/Reset Guru */}
+      <dialog
+        ref={passwordDialogRef}
+        aria-labelledby={`${baseId}-pwd-title`}
+        onClose={handlePasswordDialogClose}
+        className="m-auto w-[min(94vw,38rem)] rounded-[24px] border border-[#d6cec1] bg-white p-6 text-[#1f2a24] shadow-2xl"
+      >
+        <div aria-live="polite" className="visually-hidden">
+          {pwdLiveAnnouncement}
+        </div>
+
+        {passwordTarget ? (
+          <form
+            onSubmit={(e) => void handlePasswordActionSubmit(e)}
+            noValidate
+            className="space-y-4"
+          >
+            <div className="space-y-1">
+              <h2
+                id={`${baseId}-pwd-title`}
+                className="flex items-center gap-2 text-lg font-bold text-[#1f2a24]"
+              >
+                <KeyRound size={18} aria-hidden="true" />
+                Kelola Kata Sandi Guru
+              </h2>
+              <p className="text-xs text-[#5b6760]">
+                {passwordTarget.display_name} •{" "}
+                {passwordTarget.email ?? passwordTarget.user_id} • Status:{" "}
+                <strong className="text-[#1f2a24]">
+                  {TEACHER_STATUS_LABELS[passwordTarget.status]}
+                </strong>
+              </p>
+              <p className="text-xs text-[#3a4640]">
+                Tindakan kata sandi oleh admin tercatat pada log audit (tanpa
+                mencatat isi sandi) dan memerlukan verifikasi ulang MFA
+                terbaru.
+              </p>
+            </div>
+
+            <fieldset className="space-y-2.5 rounded-2xl border border-[#d6cec1] bg-[#faf6ee] p-4">
+              <legend className="px-1 text-xs font-bold text-[#1f2a24]">
+                Pilih Tindakan Kata Sandi
+              </legend>
+
+              <div className="flex items-start gap-2.5">
+                <input
+                  id={`${baseId}-pwd-mode-email`}
+                  type="radio"
+                  name="pwd_mode"
+                  value="send_reset_email"
+                  autoFocus
+                  disabled={passwordTarget.status === "suspended"}
+                  checked={pwdMode === "send_reset_email"}
+                  onChange={() => {
+                    setPwdMode("send_reset_email");
+                    setPwdNewErr(null);
+                    setPwdConfirmErr(null);
+                    setPwdReasonErr(null);
+                    setPwdSubmitErr(null);
+                    setPwdNeedsReauth(false);
+                    setPwdLiveAnnouncement("");
+                  }}
+                  className="mt-0.5 h-4 w-4 accent-[#1f4d38]"
+                />
+                <label
+                  htmlFor={`${baseId}-pwd-mode-email`}
+                  className={`text-xs leading-relaxed ${
+                    passwordTarget.status === "suspended"
+                      ? "text-[#5b6760]"
+                      : "cursor-pointer font-semibold text-[#1f2a24]"
+                  }`}
+                >
+                  Kirim Tautan Reset / Undangan ke Email Guru
+                  {passwordTarget.status === "suspended"
+                    ? " (Aktifkan akun guru terlebih dahulu sebelum mengirim email)"
+                    : " (Disarankan: guru menyetel sandi sendiri melalui email)"}
+                </label>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <input
+                  id={`${baseId}-pwd-mode-direct`}
+                  type="radio"
+                  name="pwd_mode"
+                  value="set_direct_password"
+                  checked={pwdMode === "set_direct_password"}
+                  onChange={() => {
+                    setPwdMode("set_direct_password");
+                    setPwdSubmitErr(null);
+                    setPwdNeedsReauth(false);
+                    setPwdLiveAnnouncement("");
+                  }}
+                  className="mt-0.5 h-4 w-4 accent-[#1f4d38]"
+                />
+                <label
+                  htmlFor={`${baseId}-pwd-mode-direct`}
+                  className="cursor-pointer text-xs font-semibold leading-relaxed text-[#1f2a24]"
+                >
+                  Setel Kata Sandi Langsung (Admin Bantuan Darurat)
+                </label>
+              </div>
+            </fieldset>
+
+            {pwdMode === "set_direct_password" ? (
+              <div className="space-y-4 rounded-2xl border border-[#d6cec1] bg-white p-4">
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor={`${baseId}-pwd-new`}
+                    className="text-xs font-bold text-[#1f2a24]"
+                  >
+                    Kata Sandi Baru <span aria-hidden="true">*</span>
+                  </label>
+                  <span
+                    id={`${baseId}-pwd-new-hint`}
+                    className="text-[11px] text-[#5b6760]"
+                  >
+                    Minimal 8 karakter kombinasi huruf dan angka. Boleh
+                    menempel dari pengelola sandi.
+                  </span>
+                  <div className="relative flex items-center">
+                    <input
+                      ref={pwdNewRef}
+                      id={`${baseId}-pwd-new`}
+                      name="new-password"
+                      type={showDirectPwd ? "text" : "password"}
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={128}
+                      enterKeyHint="next"
+                      required
+                      value={pwdNew}
+                      aria-invalid={pwdNewErr ? "true" : "false"}
+                      aria-describedby={
+                        pwdNewErr
+                          ? `${baseId}-pwd-new-hint ${baseId}-pwd-new-err`
+                          : `${baseId}-pwd-new-hint`
+                      }
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setPwdNew(next);
+                        setPwdSubmitErr(null);
+                        if (pwdNewErr && !validateAdminDirectPassword(next)) {
+                          setPwdNewErr(null);
+                          setPwdLiveAnnouncement("");
+                        }
+                        if (pwdConfirmErr && pwdConfirm === next) {
+                          setPwdConfirmErr(null);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (!pwdNew) return;
+                        const err = validateAdminDirectPassword(pwdNew);
+                        setPwdNewErr(err);
+                        if (err) setPwdLiveAnnouncement(err);
+                      }}
+                      className={`edmb-field-control w-full rounded-xl border bg-white py-2 pe-14 ps-3 text-base text-[#1f2a24] ${
+                        pwdNewErr ? "border-[#b42318]" : "border-[#767676]"
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowDirectPwd((prev) => !prev)}
+                      aria-pressed={showDirectPwd}
+                      aria-label={
+                        showDirectPwd
+                          ? "Sembunyikan kata sandi"
+                          : "Tampilkan kata sandi"
+                      }
+                      aria-describedby={`${baseId}-pwd-toggle-warn`}
+                      className="absolute end-0.5 inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg text-[#3a4640] hover:bg-[#efe9de]"
+                    >
+                      {showDirectPwd ? (
+                        <EyeOff
+                          size={18}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Eye size={18} aria-hidden="true" />
+                      )}
+                    </button>
+                    <span
+                      id={`${baseId}-pwd-toggle-warn`}
+                      className="visually-hidden"
+                    >
+                      Peringatan: menampilkan teks akan memperlihatkan kata
+                      sandi di layar.
+                    </span>
+                  </div>
+                  {pwdNewErr ? (
+                    <p
+                      id={`${baseId}-pwd-new-err`}
+                      className="text-xs font-semibold text-[#b42318]"
+                    >
+                      Kesalahan: {pwdNewErr}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor={`${baseId}-pwd-confirm`}
+                    className="text-xs font-bold text-[#1f2a24]"
+                  >
+                    Ulangi Kata Sandi Baru <span aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    ref={pwdConfirmRef}
+                    id={`${baseId}-pwd-confirm`}
+                    name="confirm-password"
+                    type={showDirectPwd ? "text" : "password"}
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={128}
+                    enterKeyHint="next"
+                    required
+                    value={pwdConfirm}
+                    aria-invalid={pwdConfirmErr ? "true" : "false"}
+                    aria-describedby={
+                      pwdConfirmErr ? `${baseId}-pwd-confirm-err` : undefined
+                    }
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setPwdConfirm(next);
+                      setPwdSubmitErr(null);
+                      if (
+                        pwdConfirmErr &&
+                        !validateAdminDirectConfirm(pwdNew, next)
+                      ) {
+                        setPwdConfirmErr(null);
+                        setPwdLiveAnnouncement("");
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!pwdConfirm) return;
+                      const err = validateAdminDirectConfirm(
+                        pwdNew,
+                        pwdConfirm
+                      );
+                      setPwdConfirmErr(err);
+                      if (err) setPwdLiveAnnouncement(err);
+                    }}
+                    className={`edmb-field-control w-full rounded-xl border bg-white px-3 py-2 text-base text-[#1f2a24] ${
+                      pwdConfirmErr ? "border-[#b42318]" : "border-[#767676]"
+                    }`}
+                  />
+                  {pwdConfirmErr ? (
+                    <p
+                      id={`${baseId}-pwd-confirm-err`}
+                      className="text-xs font-semibold text-[#b42318]"
+                    >
+                      Kesalahan: {pwdConfirmErr}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor={`${baseId}-pwd-reason`}
+                    className="text-xs font-bold text-[#1f2a24]"
+                  >
+                    Alasan Penyetelan (Wajib minimal 5 karakter){" "}
+                    <span aria-hidden="true">*</span>
+                  </label>
+                  <textarea
+                    ref={pwdReasonRef}
+                    id={`${baseId}-pwd-reason`}
+                    name="reason"
+                    rows={2}
+                    minLength={5}
+                    maxLength={240}
+                    required
+                    value={pwdReason}
+                    aria-invalid={pwdReasonErr ? "true" : "false"}
+                    aria-describedby={
+                      pwdReasonErr ? `${baseId}-pwd-reason-err` : undefined
+                    }
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setPwdReason(next);
+                      setPwdSubmitErr(null);
+                      if (pwdReasonErr && !validateAdminPwdReason(next)) {
+                        setPwdReasonErr(null);
+                        setPwdLiveAnnouncement("");
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!pwdReason) return;
+                      const err = validateAdminPwdReason(pwdReason);
+                      setPwdReasonErr(err);
+                      if (err) setPwdLiveAnnouncement(err);
+                    }}
+                    className={`w-full rounded-xl border bg-white px-3 py-2 text-base text-[#1f2a24] ${
+                      pwdReasonErr ? "border-[#b42318]" : "border-[#767676]"
+                    }`}
+                  />
+                  {pwdReasonErr ? (
+                    <p
+                      id={`${baseId}-pwd-reason-err`}
+                      className="text-xs font-semibold text-[#b42318]"
+                    >
+                      Kesalahan: {pwdReasonErr}
+                    </p>
+                  ) : null}
+                </div>
+
+                <p className="rounded-xl border border-[#8a5a00]/25 bg-[#fbefcf]/65 p-3 text-xs text-[#6b4400]">
+                  Sampaikan kata sandi sementara ini secara pribadi kepada
+                  guru, dan minta guru segera menggantinya melalui tombol{" "}
+                  <strong>Ubah Kata Sandi</strong> di Portal Guru.
+                </p>
+              </div>
+            ) : null}
+
+            {pwdSubmitErr ? (
+              <div
+                role="alert"
+                className="space-y-2 rounded-xl border border-[#b42318]/30 bg-[#fde8e6] p-3 text-xs font-semibold text-[#b42318]"
+              >
+                <p>Kesalahan: {pwdSubmitErr}</p>
+                {pwdNeedsReauth ? (
+                  <Link
+                    href="/admin/mfa/verifikasi?reauth=1"
+                    className="inline-flex items-center gap-1 font-bold text-[#1f4d38] underline"
+                  >
+                    Verifikasi Ulang MFA Sekarang
+                    <ExternalLink
+                      size={13}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => passwordDialogRef.current?.close()}
+                className="btn-secondary min-h-12 text-xs"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={savingPwdAction}
+                className="btn-primary min-h-12 text-xs disabled:opacity-55"
+              >
+                {savingPwdAction
+                  ? "Memproses..."
+                  : pwdMode === "send_reset_email"
+                    ? "Kirim Tautan ke Email"
+                    : "Simpan Kata Sandi Guru"}
               </button>
             </div>
           </form>

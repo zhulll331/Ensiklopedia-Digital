@@ -19,7 +19,7 @@ import {
   Trash2,
   Upload,
   XCircle,
-} from "lucide-react";
+} from "@/components/icons";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
 import {
   EXTERNAL_MEDIA_KINDS,
@@ -543,14 +543,14 @@ export function AdminMediaClient({
               disabled={cleaningOrphans}
               className="btn-secondary min-h-11 text-xs disabled:opacity-60"
             >
-              <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+              <Trash2 size={14} aria-hidden="true" />
               {cleaningOrphans
                 ? "Membersihkan..."
                 : "Bersihkan Yatim (>2 Jam)"}
             </button>
           ) : null}
           <Link href="/media" className="btn-secondary min-h-11 text-xs">
-            <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
+            <ExternalLink size={14} aria-hidden="true" />
             Galeri Publik
           </Link>
         </div>
@@ -560,7 +560,6 @@ export function AdminMediaClient({
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#8a5a00]/30 bg-[#fbefcf]/65 p-4 text-xs font-semibold text-[#6b4400]">
         <ShieldAlert
           size={18}
-          strokeWidth={1.75}
           className="mt-0.5 shrink-0"
           aria-hidden="true"
         />
@@ -644,7 +643,7 @@ export function AdminMediaClient({
           role="status"
           className="flex items-center gap-2 rounded-xl border border-[#166534]/30 bg-[#dcfce7] px-4 py-3 text-xs font-bold text-[#166534]"
         >
-          <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+          <CheckCircle2 size={16} aria-hidden="true" />
           <span>{actionMessage}</span>
         </p>
       ) : null}
@@ -654,7 +653,7 @@ export function AdminMediaClient({
           role="alert"
           className="flex items-center gap-2 rounded-xl border border-[#b42318]/30 bg-[#fde8e6] px-4 py-3 text-xs font-bold text-[#b42318]"
         >
-          <AlertCircle size={16} strokeWidth={1.75} aria-hidden="true" />
+          <AlertCircle size={16} aria-hidden="true" />
           <span>Kesalahan: {actionError}</span>
         </p>
       ) : null}
@@ -787,7 +786,7 @@ export function AdminMediaClient({
                   disabled={!isSupabaseLive || uploading}
                   className="btn-primary min-h-12 w-full text-xs disabled:opacity-55"
                 >
-                  <Upload size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <Upload size={15} aria-hidden="true" />
                   {uploading ? "Memproses..." : "Unggah ke Karantina"}
                 </button>
               </div>
@@ -841,7 +840,7 @@ export function AdminMediaClient({
                 role="alert"
                 className="flex items-center gap-1.5 text-xs font-bold text-[#b42318]"
               >
-                <AlertCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle size={15} aria-hidden="true" />
                 <span>Kesalahan: {uploadError}</span>
               </p>
             ) : null}
@@ -938,7 +937,6 @@ export function AdminMediaClient({
                   >
                     <AlertCircle
                       size={14}
-                      strokeWidth={1.75}
                       aria-hidden="true"
                     />
                     <span>Kesalahan: {extUrlError}</span>
@@ -948,7 +946,6 @@ export function AdminMediaClient({
                     <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-bold text-[#1f4d38]">
                       <CheckCircle2
                         size={12}
-                        strokeWidth={1.75}
                         aria-hidden="true"
                       />
                       {extLiveValidation.data.providerLabel}
@@ -967,7 +964,7 @@ export function AdminMediaClient({
                   disabled={!isSupabaseLive || extSubmitting}
                   className="btn-primary min-h-12 w-full text-xs disabled:opacity-55"
                 >
-                  <Link2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <Link2 size={15} aria-hidden="true" />
                   {extSubmitting
                     ? "Menyimpan..."
                     : "Simpan Link ke Karantina"}
@@ -1017,7 +1014,7 @@ export function AdminMediaClient({
                 role="alert"
                 className="flex items-center gap-1.5 text-xs font-bold text-[#b42318]"
               >
-                <AlertCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle size={15} aria-hidden="true" />
                 <span>Kesalahan: {extSubmitError}</span>
               </p>
             ) : null}
@@ -1186,19 +1183,16 @@ export function AdminMediaClient({
                           ) : asset.mime === "application/pdf" ? (
                             <FileText
                               size={20}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                           ) : asset.mime.startsWith("video/") ? (
                             <Film
                               size={20}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                           ) : (
                             <ImageIcon
                               size={20}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                           )}
@@ -1212,7 +1206,6 @@ export function AdminMediaClient({
                               <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f6f0] px-2 py-0.5 font-bold text-[#1f4d38]">
                                 <Link2
                                   size={11}
-                                  strokeWidth={1.75}
                                   aria-hidden="true"
                                 />
                                 Link Eksternal (0 B)
@@ -1252,7 +1245,6 @@ export function AdminMediaClient({
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-0.5 font-bold text-[#166534]">
                             <CheckCircle2
                               size={13}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             {MEDIA_SCAN_LABELS.cleared}
@@ -1261,7 +1253,6 @@ export function AdminMediaClient({
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#fde8e6] px-2.5 py-0.5 font-bold text-[#b42318]">
                             <XCircle
                               size={13}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             {MEDIA_SCAN_LABELS.rejected}
@@ -1270,7 +1261,6 @@ export function AdminMediaClient({
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#fbefcf] px-2.5 py-0.5 font-bold text-[#8a5a00]">
                             <Clock3
                               size={13}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             {MEDIA_SCAN_LABELS.quarantine}
@@ -1321,7 +1311,6 @@ export function AdminMediaClient({
                           >
                             <RefreshCw
                               size={13}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             {finalizingId === asset.id
@@ -1343,7 +1332,6 @@ export function AdminMediaClient({
                           >
                             <ShieldCheck
                               size={14}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             Periksa &amp; Putuskan
@@ -1408,7 +1396,7 @@ export function AdminMediaClient({
               <div className="space-y-3 rounded-2xl border border-[#d6cec1] bg-[#faf6ee] p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-bold text-[#1f4d38]">
-                    <Link2 size={12} strokeWidth={1.75} aria-hidden="true" />
+                    <Link2 size={12} aria-hidden="true" />
                     {reviewExtInfo.providerLabel} • 0 B Storage
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1421,7 +1409,6 @@ export function AdminMediaClient({
                       >
                         <ExternalLink
                           size={12}
-                          strokeWidth={1.75}
                           aria-hidden="true"
                         />
                         Buka Tautan di Tab Baru
@@ -1436,7 +1423,7 @@ export function AdminMediaClient({
                         }
                         className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#1f4d38] bg-[#1f4d38] px-3 py-1 font-bold text-white"
                       >
-                        <Film size={12} strokeWidth={1.75} aria-hidden="true" />
+                        <Film size={12} aria-hidden="true" />
                         {previewExternalInDialog
                           ? "Tutup Pratinjau"
                           : "Putar Pratinjau"}

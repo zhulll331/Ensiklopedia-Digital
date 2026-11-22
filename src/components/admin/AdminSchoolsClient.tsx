@@ -10,7 +10,7 @@ import {
   PencilLine,
   Plus,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
 import {
   SCHOOL_STATUSES,
@@ -180,7 +180,7 @@ export function AdminSchoolsClient({
             prefetch={false}
             className="btn-secondary min-h-12 text-xs"
           >
-            <Users size={15} strokeWidth={1.75} aria-hidden="true" />
+            <Users size={15} aria-hidden="true" />
             Kelola Akun Guru
           </Link>
           <button
@@ -189,7 +189,7 @@ export function AdminSchoolsClient({
             disabled={!isSupabaseLive}
             className="btn-primary min-h-12 text-xs disabled:opacity-55"
           >
-            <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
+            <Plus size={15} aria-hidden="true" />
             Tambah Sekolah
           </button>
         </div>
@@ -249,7 +249,7 @@ export function AdminSchoolsClient({
           role="status"
           className="flex items-center gap-2 rounded-xl border border-[#166534]/30 bg-[#dcfce7] px-4 py-3 text-xs font-bold text-[#166534]"
         >
-          <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+          <CheckCircle2 size={16} aria-hidden="true" />
           <span>{pageMessage}</span>
         </p>
       ) : null}
@@ -372,7 +372,6 @@ export function AdminSchoolsClient({
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-0.5 font-bold text-[#166534]">
                         <CheckCircle2
                           size={13}
-                          strokeWidth={1.75}
                           aria-hidden="true"
                         />
                         {SCHOOL_STATUS_LABELS.active}
@@ -381,7 +380,6 @@ export function AdminSchoolsClient({
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#efeae2] px-2.5 py-0.5 font-bold text-[#5b6760]">
                         <Archive
                           size={13}
-                          strokeWidth={1.75}
                           aria-hidden="true"
                         />
                         {SCHOOL_STATUS_LABELS.archived}
@@ -403,7 +401,6 @@ export function AdminSchoolsClient({
                     >
                       <PencilLine
                         size={14}
-                        strokeWidth={1.75}
                         aria-hidden="true"
                       />
                       Ubah / Arsipkan
@@ -576,7 +573,7 @@ export function AdminSchoolsClient({
               role="alert"
               className="flex items-center gap-1.5 rounded-xl border border-[#b42318]/30 bg-[#fde8e6] p-3 text-xs font-semibold text-[#b42318]"
             >
-              <AlertCircle size={15} strokeWidth={1.75} aria-hidden="true" />
+              <AlertCircle size={15} aria-hidden="true" />
               <span>Kesalahan: {submitError}</span>
             </p>
           ) : null}

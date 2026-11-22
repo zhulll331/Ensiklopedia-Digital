@@ -4,6 +4,7 @@ import {
   ensurePreferredIpv4NetworkConfig,
   resilientSupabaseFetch,
 } from "@/lib/node-network";
+import { shouldRefreshSupabaseSessionFromCookies } from "@/lib/supabase-cookie-expiry";
 
 const DYNAMIC_STRICT_ROUTES = ["/tugas", "/guru", "/admin", "/auth"];
 
@@ -103,15 +104,15 @@ export async function proxy(request: NextRequest) {
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-  const hasSupabaseAuthCookie = request.cookies
-    .getAll()
-    .some((cookie) => cookie.name.startsWith("sb-"));
+  const needsSupabaseRefresh = shouldRefreshSupabaseSessionFromCookies(
+    request.cookies.getAll()
+  );
 
   if (
     isAdultPortalRoute(pathname) &&
     supabaseUrl &&
     supabaseKey &&
-    hasSupabaseAuthCookie
+    needsSupabaseRefresh
   ) {
     try {
       ensurePreferredIpv4NetworkConfig();

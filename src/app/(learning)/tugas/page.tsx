@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EdmbLogo } from "@/components/EdmbLogo";
 import { StudentTaskClient } from "@/components/StudentTaskClient";
 
 export const dynamic = "force-dynamic";
@@ -20,11 +21,14 @@ export default function TugasPage() {
         tabIndex={-1}
         className="glass-surface space-y-6 rounded-[24px] p-6 sm:p-8"
       >
-        <header className="space-y-2">
-          <p className="text-xs font-bold tracking-[0.08em] text-[#1f4d38] uppercase">
-            Tugas Kuis Siswa • Tanpa Login
-          </p>
-          <h1>Tugas Belajar EDMB</h1>
+        <header className="flex items-center gap-3">
+          <EdmbLogo variant="default" size={38} />
+          <div className="space-y-1">
+            <p className="text-xs font-bold tracking-[0.08em] text-[#1f4d38] uppercase">
+              Tugas Kuis Siswa • Tanpa Login
+            </p>
+            <h1>Tugas Belajar EDMB</h1>
+          </div>
         </header>
 
         <StudentTaskClient />

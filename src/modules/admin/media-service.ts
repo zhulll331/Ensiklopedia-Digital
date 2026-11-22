@@ -310,41 +310,67 @@ export async function listAdminMediaAssetsAsync(
     ? createAdminSecretSupabaseClient()
     : null;
 
-  const items = await Promise.all(
-    filteredRaw.map(async (row) => {
-      const bucket = String(row.storage_bucket ?? "");
-      const objPath = String(row.storage_path ?? "");
-      const scanStatus = String(row.scan_status ?? "quarantine");
-      const visibility = String(row.visibility ?? "private");
-      const checksum = String(row.checksum_sha256 ?? PENDING_CHECKSUM_SENTINEL);
-      let previewUrl: string | null = null;
-
-      if (bucket === "external-link" && scanStatus !== "rejected") {
-        previewUrl = objPath;
-      } else if (
-        scanStatus === "cleared" &&
-        visibility === "public" &&
-        bucket === "media-public"
-      ) {
-        const { data: pub } = client.storage
-          .from("media-public")
-          .getPublicUrl(objPath);
-        previewUrl = pub.publicUrl;
-      } else if (
-        adminSecret &&
-        bucket === "media-quarantine" &&
-        scanStatus !== "rejected" &&
-        checksum !== PENDING_CHECKSUM_SENTINEL
-      ) {
-        const { data: signed } = await adminSecret.storage
-          .from("media-quarantine")
-          .createSignedUrl(objPath, 300);
-        previewUrl = signed?.signedUrl ?? null;
-      }
-
-      return mapRawAssetRow(row, previewUrl);
-    })
+  const quarantinePaths = Array.from(
+    new Set(
+      filteredRaw
+        .filter((row) => {
+          const bucket = String(row.storage_bucket ?? "");
+          const scanStatus = String(row.scan_status ?? "quarantine");
+          const checksum = String(row.checksum_sha256 ?? PENDING_CHECKSUM_SENTINEL);
+          return (
+            bucket === "media-quarantine" &&
+            scanStatus !== "rejected" &&
+            checksum !== PENDING_CHECKSUM_SENTINEL &&
+            typeof row.storage_path === "string" &&
+            row.storage_path.length > 0
+          );
+        })
+        .map((row) => String(row.storage_path))
+    )
   );
+
+  const signedUrlByPath = new Map<string, string>();
+  if (adminSecret && quarantinePaths.length > 0) {
+    const { data: signedBatch } = await adminSecret.storage
+      .from("media-quarantine")
+      .createSignedUrls(quarantinePaths, 300);
+
+    for (const entry of signedBatch ?? []) {
+      if (entry.path && entry.signedUrl) {
+        signedUrlByPath.set(entry.path, entry.signedUrl);
+      }
+    }
+  }
+
+  const items = filteredRaw.map((row) => {
+    const bucket = String(row.storage_bucket ?? "");
+    const objPath = String(row.storage_path ?? "");
+    const scanStatus = String(row.scan_status ?? "quarantine");
+    const visibility = String(row.visibility ?? "private");
+    const checksum = String(row.checksum_sha256 ?? PENDING_CHECKSUM_SENTINEL);
+    let previewUrl: string | null = null;
+
+    if (bucket === "external-link" && scanStatus !== "rejected") {
+      previewUrl = objPath;
+    } else if (
+      scanStatus === "cleared" &&
+      visibility === "public" &&
+      bucket === "media-public"
+    ) {
+      const { data: pub } = client.storage
+        .from("media-public")
+        .getPublicUrl(objPath);
+      previewUrl = pub.publicUrl;
+    } else if (
+      bucket === "media-quarantine" &&
+      scanStatus !== "rejected" &&
+      checksum !== PENDING_CHECKSUM_SENTINEL
+    ) {
+      previewUrl = signedUrlByPath.get(objPath) ?? null;
+    }
+
+    return mapRawAssetRow(row, previewUrl);
+  });
 
   return {
     items,

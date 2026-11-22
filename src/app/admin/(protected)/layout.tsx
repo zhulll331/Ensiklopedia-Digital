@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "@/components/icons";
 import { AdminShellClient } from "@/components/admin/AdminShellClient";
 import { AdminSignOutButton } from "@/components/admin/AdminSignOutButton";
 import { requireAdminPage } from "@/modules/admin/auth";
@@ -21,7 +21,6 @@ export default async function ProtectedAdminLayout({
           <div className="flex items-start gap-3">
             <ShieldAlert
               size={24}
-              strokeWidth={1.75}
               className="mt-0.5 shrink-0 text-[#b42318]"
               aria-hidden="true"
             />

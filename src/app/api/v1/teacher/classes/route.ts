@@ -1,7 +1,10 @@
 import type { NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/server/http";
 import { createClassSchema } from "@/modules/identity/types";
-import { getAuthenticatedTeacherId } from "@/modules/learning/auth";
+import {
+  getAuthenticatedTeacherId,
+  verifyOriginAndCsrf,
+} from "@/modules/learning/auth";
 import { mapLearningError } from "@/modules/learning/route-helper";
 import {
   createTeacherClassAsync,
@@ -30,6 +33,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    await verifyOriginAndCsrf(request);
     const teacherId = await getAuthenticatedTeacherId();
     const body = await request.json().catch(() => null);
     const parsed = createClassSchema.safeParse(body);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/components/icons";
 import { listPublicPracticeQuizzesAsync } from "@/modules/learning/service";
 
 export const revalidate = 60;
@@ -52,7 +52,7 @@ export default async function KuisPage() {
                   className="btn-secondary min-h-11 text-sm"
                 >
                   Mulai Latihan
-                  <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -76,7 +76,7 @@ export default async function KuisPage() {
           <div>
             <Link href="/tugas" className="btn-primary">
               Masukkan Kode Tugas
-              <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+              <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </section>

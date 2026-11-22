@@ -1,9 +1,14 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { MapPin, ShieldAlert } from "lucide-react";
+import { MapPin, ShieldAlert } from "@/components/icons";
 import { projectBanyuwangiSchematic } from "@/modules/admin/site-location";
+import {
+  getDefaultSiteCover,
+  shouldSkipImageOptimization,
+} from "@/modules/content/media-helpers";
 import type { SampleSiteDetail } from "@/modules/content/sample-data";
 
 export function SiteExplorerClient({
@@ -89,40 +94,68 @@ export function SiteExplorerClient({
           </div>
         ) : (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {sites.map((site) => (
-              <article
-                key={site.id}
-                className="flex flex-col rounded-[24px] border border-[#d6cec1] bg-white p-5 shadow-sm"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-[#f6dfd2] px-3 py-1 text-xs font-bold text-[#8f3d1b]">
-                    {site.heritage_type}
-                  </span>
-                  <span className="text-xs font-semibold text-[#5b6760]">
-                    Kelas {site.target_grades.join(" & ")}
-                  </span>
-                </div>
+            {sites.map((site) => {
+              const cover =
+                site.cover_media ??
+                getDefaultSiteCover(site.heritage_type, site.title);
+              return (
+                <article
+                  key={site.id}
+                  className="flex flex-col overflow-hidden rounded-[24px] border border-[#d6cec1] bg-white shadow-sm"
+                >
+                  <div className="relative aspect-[4/3] border-b border-[#efeae2] bg-[#faf6ee]">
+                    <Image
+                      src={cover.src}
+                      alt={cover.alt_text}
+                      width={cover.width}
+                      height={cover.height}
+                      sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                      unoptimized={shouldSkipImageOptimization(cover.src)}
+                      className="h-full w-full object-cover"
+                    />
+                    <span
+                      className={
+                        cover.badge === "Foto"
+                          ? "absolute top-3 left-3 rounded-full bg-[#2f6b4f] px-3 py-1 text-xs font-bold text-white"
+                          : "absolute top-3 left-3 rounded-full bg-[#fbefcf] px-3 py-1 text-xs font-bold text-[#8a5a00]"
+                      }
+                    >
+                      {cover.badge}
+                    </span>
+                  </div>
 
-                <h2 className="mt-3 text-lg font-bold text-[#1f2a24]">
-                  {site.title}
-                </h2>
-                <p className="mt-2 text-sm text-[#3a4640]">{site.summary}</p>
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="rounded-full bg-[#f6dfd2] px-3 py-1 text-xs font-bold text-[#8f3d1b]">
+                        {site.heritage_type}
+                      </span>
+                      <span className="text-xs font-semibold text-[#5b6760]">
+                        Kelas {site.target_grades.join(" & ")}
+                      </span>
+                    </div>
 
-                <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1f4d38]">
-                  <MapPin size={15} strokeWidth={1.75} aria-hidden="true" />
-                  {site.location.area_label}
-                </p>
+                    <h2 className="mt-3 text-lg font-bold text-[#1f2a24]">
+                      {site.title}
+                    </h2>
+                    <p className="mt-2 text-sm text-[#3a4640]">{site.summary}</p>
 
-                <div className="mt-auto pt-4">
-                  <Link
-                    href={`/jelajah-situs/${site.slug}`}
-                    className="btn-secondary min-h-11 w-full text-sm"
-                  >
-                    Baca Detail Situs
-                  </Link>
-                </div>
-              </article>
-            ))}
+                    <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1f4d38]">
+                      <MapPin size={15} aria-hidden="true" />
+                      {site.location.area_label}
+                    </p>
+
+                    <div className="mt-auto pt-4">
+                      <Link
+                        href={`/jelajah-situs/${site.slug}`}
+                        className="btn-secondary min-h-11 w-full text-sm"
+                      >
+                        Baca Detail Situs
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
@@ -137,7 +170,7 @@ export function SiteExplorerClient({
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-3 rounded-[24px] border border-[#d6cec1] bg-white p-5 lg:col-span-7">
             <div className="flex items-start gap-2 rounded-xl bg-[#fbefcf] px-4 py-3 text-xs font-semibold text-[#8a5a00]">
-              <ShieldAlert size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+              <ShieldAlert size={18} className="shrink-0" aria-hidden="true" />
               <span>
                 Lokasi ditampilkan sebagai perkiraan wilayah umum untuk
                 melindungi peninggalan. Tidak tersedia koordinat tepat maupun

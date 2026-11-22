@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ClipboardList,
   FileText,
@@ -17,7 +17,8 @@ import {
   ShieldCheck,
   Users,
   Wrench,
-} from "lucide-react";
+} from "@/components/icons";
+import { EdmbLogo } from "@/components/EdmbLogo";
 import { AdminBreadcrumbs } from "./AdminBreadcrumbs";
 import { AdminSignOutButton } from "./AdminSignOutButton";
 
@@ -97,10 +98,22 @@ export function AdminShellClient({
   children,
 }: AdminShellClientProps) {
   const pathname = usePathname() || "/admin";
+  const router = useRouter();
   const rawMenuId = useId();
   const menuId = `admin-nav-${rawMenuId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const menuRef = useRef<HTMLDivElement>(null);
+  const prefetchedRef = useRef<Set<string>>(new Set());
   const [fallbackOpen, setFallbackOpen] = useState(false);
+  const [pendingNav, setPendingNav] = useState<{
+    href: string;
+    fromPathname: string;
+  } | null>(null);
+
+  function handleIntentPrefetch(href: string) {
+    if (prefetchedRef.current.has(href)) return;
+    prefetchedRef.current.add(href);
+    router.prefetch(href);
+  }
 
   useEffect(() => {
     const menuEl = menuRef.current;
@@ -150,8 +163,12 @@ export function AdminShellClient({
       {/* Banner Keamanan Admin Persisten */}
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d6cec1] bg-[#faf6ee] px-4 py-3">
         <div className="flex flex-wrap items-center gap-2.5">
+          <EdmbLogo variant="default" size={32} />
+          <span className="font-[family-name:var(--font-jakarta)] text-sm font-extrabold text-[#1f2a24]">
+            EDMB Admin
+          </span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fde8e6] px-3 py-1 text-xs font-bold text-[#b42318]">
-            <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
+            <ShieldCheck size={14} aria-hidden="true" />
             Wajib MFA • Cache no-store • Audit Aktif
           </span>
           <span className="text-xs font-semibold text-[#1f4d38]">
@@ -191,7 +208,7 @@ export function AdminShellClient({
               className="admin-menu-trigger btn-secondary min-h-12 w-full justify-between text-sm lg:hidden"
             >
               <span className="inline-flex items-center gap-2">
-                <Menu size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Menu size={18} aria-hidden="true" />
                 Menu Admin
               </span>
               <span className="text-xs text-[#5b6760]">Pilih Modul</span>
@@ -214,25 +231,41 @@ export function AdminShellClient({
                       ? pathname === item.href
                       : pathname === item.href ||
                         pathname.startsWith(`${item.href}/`);
+                    const isPending =
+                      pendingNav !== null &&
+                      pendingNav.fromPathname === pathname &&
+                      pendingNav.href === item.href;
                     const Icon = item.icon;
                     return (
                       <li key={item.href}>
                         <Link
                           href={item.href}
                           prefetch={false}
-                          onClick={closeNarrowMenu}
+                          onMouseEnter={() => handleIntentPrefetch(item.href)}
+                          onFocus={() => handleIntentPrefetch(item.href)}
+                          onClick={() => {
+                            if (item.href !== pathname) {
+                              setPendingNav({
+                                href: item.href,
+                                fromPathname: pathname,
+                              });
+                            }
+                            closeNarrowMenu();
+                          }}
                           aria-current={active ? "page" : undefined}
                           className={
-                            active
+                            active || isPending
                               ? "flex min-h-12 items-center gap-2.5 rounded-xl border border-[#2f6b4f] bg-[#f0f6f0] px-3 py-2 text-sm font-bold text-[#1f4d38] no-underline"
                               : "flex min-h-12 items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-sm font-semibold text-[#1f2a24] no-underline hover:bg-[#faf6ee]"
                           }
                         >
-                          <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
+                          <Icon size={17} aria-hidden="true" />
                           <span className="flex-1">{item.label}</span>
-                          {active ? (
+                          {active || isPending ? (
                             <span
-                              className="h-2 w-2 rounded-full bg-[#2f6b4f]"
+                              className={`h-2 w-2 rounded-full ${
+                                isPending ? "bg-[#e0a526]" : "bg-[#2f6b4f]"
+                              }`}
                               aria-hidden="true"
                             />
                           ) : null}

@@ -75,4 +75,5 @@ export const RATE_LIMIT_POLICIES = {
   admin_support: { limit: 10, windowSeconds: 15 * 60 },
   admin_ops: { limit: 15, windowSeconds: 15 * 60 },
   teacher_activate: { limit: 15, windowSeconds: 15 * 60 },
+  teacher_password_reset: { limit: 5, windowSeconds: 15 * 60 },
 } as const;

@@ -97,6 +97,32 @@ export const setTeacherSchoolLinkSchema = z
   })
   .strict();
 
+export const adminTeacherPasswordActionSchema = z.discriminatedUnion("mode", [
+  z
+    .object({
+      mode: z.literal("send_reset_email"),
+    })
+    .strict(),
+  z
+    .object({
+      mode: z.literal("set_direct_password"),
+      password: z
+        .string()
+        .min(8, "Kata sandi baru minimal 8 karakter.")
+        .max(128, "Kata sandi baru maksimal 128 karakter."),
+      reason: z
+        .string()
+        .trim()
+        .min(5, "Alasan penyetelan kata sandi minimal 5 karakter wajib diisi.")
+        .max(240, "Alasan maksimal 240 karakter."),
+    })
+    .strict(),
+]);
+
+export type AdminTeacherPasswordActionInput = z.infer<
+  typeof adminTeacherPasswordActionSchema
+>;
+
 export const createSchoolSchema = z
   .object({
     name: z

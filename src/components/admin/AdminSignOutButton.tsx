@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LogOut } from "lucide-react";
+import { LogOut } from "@/components/icons";
 import { fetchAdminCsrfToken } from "./csrf-client";
 
 export function AdminSignOutButton() {
@@ -32,7 +32,7 @@ export function AdminSignOutButton() {
       disabled={signingOut}
       className="btn-secondary min-h-11 text-xs disabled:opacity-60"
     >
-      <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
+      <LogOut size={15} aria-hidden="true" />
       {signingOut ? "Mengakhiri sesi..." : "Keluar Admin"}
     </button>
   );

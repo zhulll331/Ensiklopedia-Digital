@@ -18,7 +18,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
 import {
   privacyRequestCreateSchema,
@@ -477,7 +477,6 @@ export function AdminMaintenanceClient({
         <div className="flex items-start gap-2.5 rounded-2xl border border-[#e0a526] bg-[#fbefcf] px-4 py-3 text-sm text-[#1f2a24]">
           <Lock
             size={18}
-            strokeWidth={1.75}
             className="mt-0.5 shrink-0 text-[#8a5a00]"
             aria-hidden="true"
           />
@@ -526,7 +525,7 @@ export function AdminMaintenanceClient({
             onClick={() => confirmPurgeDialogRef.current?.showModal()}
             className="btn-primary min-h-11 gap-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+            <Trash2 size={16} aria-hidden="true" />
             {purging ? "Membersihkan..." : "Jalankan Pembersihan Retensi"}
           </button>
         </div>
@@ -675,7 +674,6 @@ export function AdminMaintenanceClient({
           <div className="flex items-center gap-2">
             <DatabaseBackup
               size={18}
-              strokeWidth={1.75}
               className="text-[#1f4d38]"
               aria-hidden="true"
             />
@@ -717,7 +715,7 @@ export function AdminMaintenanceClient({
               className="btn-secondary min-h-11 gap-1.5 text-xs"
             >
               Buka Pengaturan Backup Supabase
-              <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
+              <ExternalLink size={14} aria-hidden="true" />
             </a>
           </div>
         </section>
@@ -744,7 +742,6 @@ export function AdminMaintenanceClient({
         <div className="flex items-start gap-2.5 rounded-2xl border border-[#b42318]/40 bg-[#fef3f2] px-4 py-3 text-xs text-[#1f2a24]">
           <ShieldAlert
             size={18}
-            strokeWidth={1.75}
             className="mt-0.5 shrink-0 text-[#b42318]"
             aria-hidden="true"
           />
@@ -1024,7 +1021,7 @@ export function AdminMaintenanceClient({
               disabled={!isSupabaseLive || creatingRequest || migrationPending}
               className="btn-primary min-h-11 gap-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Play size={15} strokeWidth={1.75} aria-hidden="true" />
+              <Play size={15} aria-hidden="true" />
               {creatingRequest
                 ? "Mencatat..."
                 : "Catat Permintaan Privasi Baru"}

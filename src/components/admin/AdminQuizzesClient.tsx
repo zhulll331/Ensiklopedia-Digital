@@ -11,7 +11,7 @@ import {
   CopyPlus,
   Plus,
   ShieldCheck,
-} from "lucide-react";
+} from "@/components/icons";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
 import {
   CONTENT_SLUG_REGEX,
@@ -215,7 +215,7 @@ export function AdminQuizzesClient({
           disabled={!isSupabaseLive}
           className="btn-primary min-h-12 text-xs disabled:opacity-55"
         >
-          <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+          <Plus size={16} aria-hidden="true" />
           Buat Kuis Baru
         </button>
       </header>
@@ -223,7 +223,6 @@ export function AdminQuizzesClient({
       <div className="flex items-start gap-2.5 rounded-2xl border border-[#2f6b4f]/30 bg-[#f0f6f0] p-4 text-xs text-[#1f4d38]">
         <ShieldCheck
           size={18}
-          strokeWidth={1.75}
           className="mt-0.5 shrink-0"
           aria-hidden="true"
         />
@@ -309,7 +308,7 @@ export function AdminQuizzesClient({
           role="alert"
           className="flex items-center gap-2 rounded-xl border border-[#b42318]/30 bg-[#fde8e6] px-4 py-3 text-xs font-bold text-[#b42318]"
         >
-          <AlertCircle size={16} strokeWidth={1.75} aria-hidden="true" />
+          <AlertCircle size={16} aria-hidden="true" />
           <span>Kesalahan: {actionError}</span>
         </p>
       ) : null}
@@ -488,7 +487,6 @@ export function AdminQuizzesClient({
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2.5 py-0.5 font-bold text-[#166534]">
                           <CheckCircle2
                             size={13}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           {REVISION_STATUS_LABELS[row.status]}
@@ -498,7 +496,6 @@ export function AdminQuizzesClient({
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#fbefcf] px-2.5 py-0.5 font-bold text-[#8a5a00]">
                           <Clock3
                             size={13}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                           {REVISION_STATUS_LABELS[row.status]}
@@ -531,7 +528,6 @@ export function AdminQuizzesClient({
                           Buka Editor
                           <ArrowRight
                             size={13}
-                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                         </Link>
@@ -544,7 +540,6 @@ export function AdminQuizzesClient({
                           >
                             <CopyPlus
                               size={13}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             {cloningQuizId === row.revision_id
@@ -622,7 +617,7 @@ export function AdminQuizzesClient({
                 id={`${baseId}-new-title-err`}
                 className="flex items-center gap-1 text-xs font-semibold text-[#b42318]"
               >
-                <AlertCircle size={13} strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle size={13} aria-hidden="true" />
                 <span>Kesalahan: {fieldErrors.title}</span>
               </p>
             ) : null}
@@ -673,7 +668,7 @@ export function AdminQuizzesClient({
                 id={`${baseId}-new-slug-err`}
                 className="flex items-center gap-1 text-xs font-semibold text-[#b42318]"
               >
-                <AlertCircle size={13} strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle size={13} aria-hidden="true" />
                 <span>Kesalahan: {fieldErrors.slug}</span>
               </p>
             ) : null}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseAndNormalizeExternalMediaUrl } from "@/modules/admin/external-media";
+import { DEFAULT_VIDEO_POSTER_SRC } from "@/modules/content/media-helpers";
 import { createReviewRecordSchema } from "@/modules/content/schemas";
 import {
   contentKindSchema,
@@ -155,9 +156,7 @@ const optionalExternalVideoUrlSchema = z
 const videoMetadataSchema = z
   .object({
     duration_label: z.string().trim().min(1).max(40).default("02:00"),
-    poster_src: safeAssetPathSchema.default(
-      "/images/samples/ilustrasi-menhir-dolmen.svg"
-    ),
+    poster_src: safeAssetPathSchema.default(DEFAULT_VIDEO_POSTER_SRC),
     poster_alt: z.string().trim().max(300).default(""),
     captions_available: z.boolean().default(false),
     video_url: optionalExternalVideoUrlSchema,
@@ -289,7 +288,7 @@ export function getDefaultStructuredContent(
         body_json: { transcript: ["[00:00] Pengantar materi video."] },
         metadata_json: {
           duration_label: "02:00",
-          poster_src: "/images/samples/ilustrasi-menhir-dolmen.svg",
+          poster_src: DEFAULT_VIDEO_POSTER_SRC,
           poster_alt: "Poster ilustrasi pengantar materi megalitik",
           captions_available: false,
           video_url: "",

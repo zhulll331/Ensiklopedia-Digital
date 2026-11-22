@@ -1,7 +1,10 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { apiError, apiOk } from "@/lib/server/http";
-import { getAuthenticatedTeacherId } from "@/modules/learning/auth";
+import {
+  getAuthenticatedTeacherId,
+  verifyOriginAndCsrf,
+} from "@/modules/learning/auth";
 import { mapLearningError } from "@/modules/learning/route-helper";
 import {
   createTeacherAssignmentAsync,
@@ -34,6 +37,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    await verifyOriginAndCsrf(request);
     const teacherId = await getAuthenticatedTeacherId();
     const body = await request.json().catch(() => null);
     const parsed = createAssignmentSchema.safeParse(body);

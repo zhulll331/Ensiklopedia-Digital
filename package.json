@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "db:check": "node scripts/check-migrations.mjs",
     "release:check": "node scripts/verify-release-readiness.mjs",
+    "icons:generate": "node scripts/extract-flaticon-icons.mjs",
     "supabase:bootstrap": "node scripts/bootstrap-supabase.mjs",
     "admin:bootstrap": "node scripts/bootstrap-admin.mjs"
   },
@@ -23,7 +24,6 @@
     "@fontsource/caveat": "latest",
     "@supabase/ssr": "latest",
     "@supabase/supabase-js": "latest",
-    "lucide-react": "latest",
     "next": "^16.0.0",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
@@ -33,6 +33,7 @@
     "zod": "latest"
   },
   "devDependencies": {
+    "@flaticon/flaticon-uicons": "^3.3.1",
     "@playwright/test": "latest",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^24.0.0",

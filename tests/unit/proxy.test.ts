@@ -130,4 +130,61 @@ describe("Proxy Keamanan & Propagasi Cookie Sesi Supabase", () => {
     expect(csp).toContain(`'nonce-${nonce}'`);
     expect(csp).not.toContain("youtube-nocookie.com");
   });
+
+  it("melewati refresh getUser() di proxy bila JWT sesi Supabase pada cookie masih segar > 60 detik", async () => {
+    const expFuture = Math.floor(Date.now() / 1000) + 1800;
+    const fakeJwtPayload = Buffer.from(
+      JSON.stringify({ sub: "admin-1", exp: expFuture }),
+      "utf8"
+    ).toString("base64url");
+    const fakeJwt = `eyJhbGciOiJIUzI1NiJ9.${fakeJwtPayload}.sig`;
+    const encodedSession =
+      "base64-" +
+      Buffer.from(JSON.stringify({ access_token: fakeJwt }), "utf8").toString(
+        "base64url"
+      );
+
+    const req = new NextRequest("http://localhost:3000/admin/konten", {
+      headers: {
+        cookie: `sb-proj-auth-token=${encodedSession}; edmb_admin_meta=abc`,
+      },
+    });
+
+    const res = await proxy(req);
+
+    expect(createServerClientMock).not.toHaveBeenCalled();
+    expect(res.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("tetap menjalankan refresh getUser() di proxy bila JWT mendekati kedaluwarsa (<= 60 detik)", async () => {
+    const expSoon = Math.floor(Date.now() / 1000) + 20;
+    const fakeJwtPayload = Buffer.from(
+      JSON.stringify({ sub: "admin-1", exp: expSoon }),
+      "utf8"
+    ).toString("base64url");
+    const fakeJwt = `eyJhbGciOiJIUzI1NiJ9.${fakeJwtPayload}.sig`;
+    const encodedSession =
+      "base64-" +
+      Buffer.from(JSON.stringify({ access_token: fakeJwt }), "utf8").toString(
+        "base64url"
+      );
+
+    createServerClientMock.mockReturnValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "admin-1" } },
+          error: null,
+        }),
+      },
+    });
+
+    const req = new NextRequest("http://localhost:3000/admin/guru", {
+      headers: {
+        cookie: `sb-proj-auth-token=${encodedSession}`,
+      },
+    });
+
+    await proxy(req);
+    expect(createServerClientMock).toHaveBeenCalledTimes(1);
+  });
 });

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Search, X } from "lucide-react";
+import { Menu, Search, X } from "@/components/icons";
+import { EdmbLogo } from "./EdmbLogo";
 
 const NAV_ITEMS = [
   { href: "/", label: "Beranda" },
@@ -15,7 +16,11 @@ const NAV_ITEMS = [
   { href: "/tentang", label: "Tentang" },
 ] as const;
 
-export function Navbar() {
+export function Navbar({
+  customLogoUrl,
+}: {
+  customLogoUrl?: string | null;
+} = {}) {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -51,12 +56,11 @@ export function Navbar() {
           href="/"
           className="inline-flex min-h-11 items-center gap-2.5 font-bold text-white no-underline"
         >
-          <span
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-sm font-extrabold text-[#fbefcf]"
-            aria-hidden="true"
-          >
-            EM
-          </span>
+          <EdmbLogo
+            variant="on-dark"
+            size={36}
+            customLogoUrl={customLogoUrl}
+          />
           <span className="font-[family-name:var(--font-jakarta)] text-base tracking-tight text-white">
             EDMB
           </span>
@@ -103,7 +107,7 @@ export function Navbar() {
             aria-label="Cari materi ensiklopedia"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-white/12 text-white transition hover:bg-white/22"
           >
-            <Search size={20} strokeWidth={1.75} aria-hidden="true" />
+            <Search size={20} aria-hidden="true" />
           </Link>
 
           <Link
@@ -122,9 +126,9 @@ export function Navbar() {
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-white/12 text-white lg:hidden"
           >
             {mobileOpen ? (
-              <X size={20} strokeWidth={1.75} aria-hidden="true" />
+              <X size={20} aria-hidden="true" />
             ) : (
-              <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
+              <Menu size={20} aria-hidden="true" />
             )}
           </button>
         </div>

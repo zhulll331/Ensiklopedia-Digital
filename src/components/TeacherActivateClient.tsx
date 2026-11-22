@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound } from "@/components/icons";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
 
 export interface TeacherActivateClientProps {
@@ -19,9 +19,9 @@ function getInitialErrorMessage(
 ): string {
   switch (code) {
     case "expired":
-      return "Tautan undangan sudah kedaluwarsa atau pernah digunakan sebelumnya. Minta admin sekolah mengirim ulang undangan guru.";
+      return "Tautan undangan atau atur ulang kata sandi sudah kedaluwarsa atau pernah digunakan sebelumnya. Gunakan fitur Lupa Kata Sandi di Portal Guru atau minta admin mengirim ulang tautan.";
     case "network":
-      return "Koneksi ke layanan autentikasi sedang terganggu saat memverifikasi undangan. Muat ulang halaman ini sebentar lagi.";
+      return "Koneksi ke layanan autentikasi sedang terganggu saat memverifikasi tautan akun guru. Muat ulang halaman ini sebentar lagi.";
     case "forbidden":
       return "Akun pada sesi ini tidak dapat diaktifkan sebagai guru aktif (bukan akun guru atau sedang disuspensi).";
     default:
@@ -114,7 +114,7 @@ export function TeacherActivateClient({
       const hashError = hashParams.get("error") || hashParams.get("error_code");
       if (hashError) {
         setFatalError(
-          "Tautan undangan tidak valid atau sudah kedaluwarsa. Minta admin sekolah mengirim ulang undangan guru."
+          "Tautan undangan atau atur ulang kata sandi tidak valid atau sudah kedaluwarsa. Gunakan Lupa Kata Sandi di Portal Guru atau minta bantuan admin sekolah."
         );
         setStep("error");
         return;
@@ -125,7 +125,7 @@ export function TeacherActivateClient({
 
       if (!accessToken || !refreshToken) {
         setFatalError(
-          "Tautan undangan tidak ditemukan atau sesi aktivasi sudah berakhir. Buka langsung tautan undangan terbaru dari email Anda."
+          "Tautan undangan atau reset kata sandi tidak ditemukan atau sudah berakhir. Buka kembali tautan terbaru dari email Anda."
         );
         setStep("error");
         return;
@@ -200,10 +200,11 @@ export function TeacherActivateClient({
         className="space-y-2 rounded-2xl border border-[#d6cec1] bg-[#faf6ee] p-6"
       >
         <p className="text-base font-bold text-[#1f2a24]">
-          Memverifikasi tautan undangan guru...
+          Memverifikasi tautan akun guru...
         </p>
         <p className="text-sm text-[#3a4640]">
-          Mohon tunggu sebentar sementara akun Anda diaktifkan secara aman.
+          Mohon tunggu sebentar sementara sesi aktivasi atau atur ulang kata
+          sandi Anda diproses secara aman.
         </p>
       </section>
     );
@@ -216,9 +217,11 @@ export function TeacherActivateClient({
         className="space-y-4 rounded-2xl border border-[#b42318]/40 bg-[#fef3f2] p-6"
       >
         <div className="flex items-start gap-2.5 text-[#b42318]">
-          <AlertCircle size={20} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <AlertCircle size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
           <div className="space-y-1">
-            <h2 className="text-base font-bold">Aktivasi Undangan Belum Berhasil</h2>
+            <h2 className="text-base font-bold">
+              Aktivasi / Atur Ulang Kata Sandi Belum Berhasil
+            </h2>
             <p className="text-sm leading-relaxed text-[#7a1b14]">
               {fatalError}
             </p>
@@ -300,7 +303,6 @@ export function TeacherActivateClient({
       <div className="flex items-start gap-3 rounded-xl border border-[#2f6b4f]/30 bg-[#f0f6f0] p-4 text-sm text-[#1f4d38]">
         <CheckCircle2
           size={19}
-          strokeWidth={1.75}
           className="mt-0.5 shrink-0"
           aria-hidden="true"
         />
@@ -320,8 +322,8 @@ export function TeacherActivateClient({
           id="teacher-activate-heading"
           className="flex items-center gap-2 text-lg font-bold text-[#1f2a24]"
         >
-          <KeyRound size={18} strokeWidth={1.75} aria-hidden="true" />
-          Atur Kata Sandi Awal Guru
+          <KeyRound size={18} aria-hidden="true" />
+          Atur Kata Sandi Guru
         </h2>
         <p className="max-w-[65ch] text-sm text-[#3a4640]">
           Kata sandi disimpan terenkripsi oleh Supabase Auth. Minimal 8 karakter.
@@ -437,9 +439,9 @@ export function TeacherActivateClient({
               className="absolute end-0.5 inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg text-[#3a4640] hover:bg-[#efe9de]"
             >
               {showPassword ? (
-                <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
+                <EyeOff size={18} aria-hidden="true" />
               ) : (
-                <Eye size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Eye size={18} aria-hidden="true" />
               )}
             </button>
             <span id="teacher-activate-pwd-warning" className="visually-hidden">

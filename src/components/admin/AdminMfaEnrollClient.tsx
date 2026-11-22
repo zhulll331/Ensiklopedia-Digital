@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
-import { RefreshCw, ShieldAlert } from "lucide-react";
+import { RefreshCw, ShieldAlert } from "@/components/icons";
 import { AdminSignOutButton } from "./AdminSignOutButton";
 import { fetchAdminCsrfToken } from "./csrf-client";
 
@@ -173,7 +173,7 @@ export function AdminMfaEnrollClient({ adminEmail }: { adminEmail?: string }) {
           className="space-y-3 rounded-xl border border-[#b42318] bg-[#fef3f2] p-4 text-sm text-[#b42318]"
         >
           <p className="flex items-center gap-2 font-semibold">
-            <ShieldAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+            <ShieldAlert size={18} aria-hidden="true" />
             {loadError}
           </p>
           <button
@@ -181,7 +181,7 @@ export function AdminMfaEnrollClient({ adminEmail }: { adminEmail?: string }) {
             onClick={() => void requestNewFactor()}
             className="btn-secondary min-h-11 text-xs"
           >
-            <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
+            <RefreshCw size={14} aria-hidden="true" />
             Coba Buat QR Lagi
           </button>
         </div>

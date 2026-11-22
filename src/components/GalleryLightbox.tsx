@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
-import { X } from "lucide-react";
+import { X } from "@/components/icons";
+import { shouldSkipImageOptimization } from "@/modules/content/media-helpers";
 import type { SampleMediaItem } from "@/modules/content/sample-data";
 
 export function GalleryLightbox({ items }: { items: readonly SampleMediaItem[] }) {
@@ -79,7 +80,8 @@ export function GalleryLightbox({ items }: { items: readonly SampleMediaItem[] }
                 alt={item.alt_text}
                 width={item.width}
                 height={item.height}
-                unoptimized
+                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                unoptimized={shouldSkipImageOptimization(item.src)}
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover"
               />
@@ -138,7 +140,7 @@ export function GalleryLightbox({ items }: { items: readonly SampleMediaItem[] }
                   autoFocus
                   className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[#d6cec1] bg-white text-[#1f2a24] hover:bg-[#f0f6f0]"
                 >
-                  <X size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <X size={20} aria-hidden="true" />
                 </button>
               </form>
             </div>
@@ -149,7 +151,8 @@ export function GalleryLightbox({ items }: { items: readonly SampleMediaItem[] }
                 alt={selected.alt_text}
                 width={selected.width}
                 height={selected.height}
-                unoptimized
+                sizes="(min-width: 768px) 46rem, 92vw"
+                unoptimized={shouldSkipImageOptimization(selected.src)}
                 referrerPolicy="no-referrer"
                 className="h-auto max-h-[60dvh] w-full object-contain"
               />

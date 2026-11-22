@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "@/components/icons";
 import type { ContentKind } from "@/modules/content/types";
 
 interface StringListEditorProps {
@@ -70,7 +70,7 @@ function StringListEditor({
                     onClick={() => removeAt(idx)}
                     className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#d6cec1] bg-white px-2.5 py-1 text-xs font-semibold text-[#b42318] hover:bg-[#fde8e6]"
                   >
-                    <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <Trash2 size={13} aria-hidden="true" />
                     Hapus
                   </button>
                 ) : null}
@@ -106,7 +106,7 @@ function StringListEditor({
           onClick={addItem}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#2f6b4f] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1f4d38] hover:bg-[#f0f6f0]"
         >
-          <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
+          <Plus size={14} aria-hidden="true" />
           {addLabel}
         </button>
       ) : null}
@@ -389,7 +389,7 @@ export function AdminStructuredFields({
     const durationLabel = asString(metadataJson.duration_label, "02:00");
     const posterSrc = asString(
       metadataJson.poster_src,
-      "/images/samples/ilustrasi-menhir-dolmen.svg"
+      "/images/samples/menhir-dan-dolmen-banyuwangi.webp"
     );
     const posterAlt = asString(metadataJson.poster_alt);
     const videoUrl = asString(metadataJson.video_url);

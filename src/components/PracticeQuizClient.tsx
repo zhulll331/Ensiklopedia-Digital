@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
+import { Check, CheckCircle2, RotateCcw, XCircle } from "@/components/icons";
 import type { PublicQuizDefinition } from "@/modules/learning/sample-quizzes";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
@@ -84,7 +84,7 @@ export function PracticeQuizClient({ quiz }: { quiz: PublicQuizDefinition }) {
           </h2>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={handleReset} className="btn-secondary">
-              <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+              <RotateCcw size={16} aria-hidden="true" />
               Coba Lagi
             </button>
             <Link href="/kuis" className="btn-primary">
@@ -142,7 +142,6 @@ export function PracticeQuizClient({ quiz }: { quiz: PublicQuizDefinition }) {
                       {checked ? (
                         <Check
                           size={20}
-                          strokeWidth={2.25}
                           className="shrink-0 text-[#2f6b4f]"
                           aria-hidden="true"
                         />
@@ -163,14 +162,12 @@ export function PracticeQuizClient({ quiz }: { quiz: PublicQuizDefinition }) {
                   {feedback.is_correct ? (
                     <CheckCircle2
                       size={18}
-                      strokeWidth={1.75}
                       className="mt-0.5 shrink-0"
                       aria-hidden="true"
                     />
                   ) : (
                     <XCircle
                       size={18}
-                      strokeWidth={1.75}
                       className="mt-0.5 shrink-0"
                       aria-hidden="true"
                     />

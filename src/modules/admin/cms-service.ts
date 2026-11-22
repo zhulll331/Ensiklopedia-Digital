@@ -490,16 +490,28 @@ export async function listAdminContentsAsync(
     : 0;
   const needle = sanitizePostgrestNeedle(filters?.q);
 
-  let restrictedContentIds: string[] | null = null;
-  if (filters?.kind) {
-    const { data: kindItems, error: kindErr } = await client
-      .schema("app")
-      .from("content_items")
-      .select("id")
-      .eq("kind", filters.kind);
+  const [kindRes, slugRes] = await Promise.all([
+    filters?.kind
+      ? client
+          .schema("app")
+          .from("content_items")
+          .select("id")
+          .eq("kind", filters.kind)
+      : Promise.resolve(null),
+    needle
+      ? client
+          .schema("app")
+          .from("content_items")
+          .select("id")
+          .ilike("slug", `%${needle}%`)
+          .limit(100)
+      : Promise.resolve(null),
+  ]);
 
-    if (kindErr) {
-      if (isSupabaseSchemaNotReadyError(kindErr)) {
+  let restrictedContentIds: string[] | null = null;
+  if (kindRes) {
+    if (kindRes.error) {
+      if (isSupabaseSchemaNotReadyError(kindRes.error)) {
         return {
           items: [],
           nextCursor: null,
@@ -508,10 +520,12 @@ export async function listAdminContentsAsync(
           migrationPending: true,
         };
       }
-      throw new Error(`Gagal memfilter jenis konten admin: ${kindErr.message}`);
+      throw new Error(
+        `Gagal memfilter jenis konten admin: ${kindRes.error.message}`
+      );
     }
 
-    restrictedContentIds = (kindItems ?? []).map((i) => i.id);
+    restrictedContentIds = (kindRes.data ?? []).map((i) => i.id);
     if (restrictedContentIds.length === 0) {
       return {
         items: [],
@@ -540,14 +554,7 @@ export async function listAdminContentsAsync(
   }
 
   if (needle) {
-    const { data: slugMatches } = await client
-      .schema("app")
-      .from("content_items")
-      .select("id")
-      .ilike("slug", `%${needle}%`)
-      .limit(100);
-
-    const slugIds = (slugMatches ?? []).map((s) => s.id);
+    const slugIds = (slugRes?.data ?? []).map((s) => s.id);
     if (slugIds.length > 0) {
       query = query.or(
         `title.ilike.%${needle}%,summary.ilike.%${needle}%,content_id.in.(${slugIds.join(",")})`

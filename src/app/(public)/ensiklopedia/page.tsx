@@ -1,5 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, Clock } from "lucide-react";
+import { BookOpen, Clock } from "@/components/icons";
+import {
+  getDefaultChapterCover,
+  shouldSkipImageOptimization,
+} from "@/modules/content/media-helpers";
 import { listPublishedChaptersAsync } from "@/modules/content/service";
 
 export const revalidate = 60;
@@ -93,39 +98,66 @@ export default async function EnsiklopediaPage({
         </section>
       ) : (
         <section aria-label="Daftar bab buku digital" className="grid gap-5 md:grid-cols-3">
-          {chapters.map((chap) => (
-            <article
-              key={chap.id}
-              className="flex flex-col rounded-[24px] border border-[#d6cec1] bg-white p-6 shadow-sm"
-            >
-              <div className="flex items-center justify-between gap-2 text-xs font-bold">
-                <span className="rounded-full bg-[#dcebdd] px-3 py-1 text-[#1f4d38]">
-                  Kelas {chap.target_grades.join(" & ")}
-                </span>
-                <span className="inline-flex items-center gap-1 text-[#5b6760]">
-                  <Clock size={14} strokeWidth={1.75} aria-hidden="true" />
-                  {chap.reading_minutes} menit
-                </span>
-              </div>
+          {chapters.map((chap) => {
+            const cover =
+              chap.cover_media ?? getDefaultChapterCover(chap.slug, chap.title);
+            return (
+              <article
+                key={chap.id}
+                className="flex flex-col overflow-hidden rounded-[24px] border border-[#d6cec1] bg-white shadow-sm"
+              >
+                <div className="relative aspect-[4/3] border-b border-[#efeae2] bg-[#faf6ee]">
+                  <Image
+                    src={cover.src}
+                    alt={cover.alt_text}
+                    width={cover.width}
+                    height={cover.height}
+                    sizes="(min-width: 768px) 33vw, 100vw"
+                    unoptimized={shouldSkipImageOptimization(cover.src)}
+                    className="h-full w-full object-cover"
+                  />
+                  <span
+                    className={
+                      cover.badge === "Foto"
+                        ? "absolute top-3 left-3 rounded-full bg-[#2f6b4f] px-3 py-1 text-xs font-bold text-white"
+                        : "absolute top-3 left-3 rounded-full bg-[#fbefcf] px-3 py-1 text-xs font-bold text-[#8a5a00]"
+                    }
+                  >
+                    {cover.badge}
+                  </span>
+                </div>
 
-              <h2 className="mt-3 text-lg font-bold text-[#1f2a24]">
-                {chap.title}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#3a4640]">
-                {chap.summary}
-              </p>
+                <div className="flex flex-1 flex-col p-6">
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                    <span className="rounded-full bg-[#dcebdd] px-3 py-1 text-[#1f4d38]">
+                      Kelas {chap.target_grades.join(" & ")}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[#5b6760]">
+                      <Clock size={14} aria-hidden="true" />
+                      {chap.reading_minutes} menit
+                    </span>
+                  </div>
 
-              <div className="mt-auto pt-5">
-                <Link
-                  href={`/ensiklopedia/${chap.slug}`}
-                  className="btn-primary min-h-11 w-full text-sm"
-                >
-                  <BookOpen size={17} strokeWidth={1.75} aria-hidden="true" />
-                  Baca Bab {chap.order}
-                </Link>
-              </div>
-            </article>
-          ))}
+                  <h2 className="mt-3 text-lg font-bold text-[#1f2a24]">
+                    {chap.title}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[#3a4640]">
+                    {chap.summary}
+                  </p>
+
+                  <div className="mt-auto pt-5">
+                    <Link
+                      href={`/ensiklopedia/${chap.slug}`}
+                      className="btn-primary min-h-11 w-full text-sm"
+                    >
+                      <BookOpen size={17} aria-hidden="true" />
+                      Baca Bab {chap.order}
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </section>
       )}
     </div>

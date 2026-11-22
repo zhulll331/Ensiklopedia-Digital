@@ -9,6 +9,7 @@ import {
 import {
   createAdminSecretSupabaseClient,
   createAdultSessionSupabaseClient,
+  createPublicSupabaseClient,
 } from "@/lib/server/supabase";
 import { isRetryableSupabaseAuthError } from "@/modules/admin/auth";
 import { verifyOriginAndCsrf } from "@/modules/learning/auth";
@@ -18,8 +19,13 @@ const setPasswordSchema = z
   .object({
     password: z
       .string()
-      .min(8, "Kata sandi minimal 8 karakter.")
-      .max(128, "Kata sandi maksimal 128 karakter."),
+      .min(8, "Kata sandi baru minimal 8 karakter.")
+      .max(128, "Kata sandi baru maksimal 128 karakter."),
+    current_password: z
+      .string()
+      .min(1, "Masukkan kata sandi saat ini.")
+      .max(128, "Kata sandi saat ini maksimal 128 karakter.")
+      .optional(),
   })
   .strict();
 
@@ -120,6 +126,57 @@ export async function POST(request: NextRequest) {
         "Akun guru ini sedang disuspensi. Hubungi admin sekolah.",
         { requestId, noStore: true }
       );
+    }
+
+    if (parsed.data.current_password !== undefined) {
+      if (parsed.data.current_password === parsed.data.password) {
+        return apiError(
+          422,
+          "VALIDATION_FAILED",
+          "Kata sandi baru harus berbeda dari kata sandi saat ini.",
+          { requestId, noStore: true }
+        );
+      }
+      if (!user.email) {
+        return apiError(
+          422,
+          "VALIDATION_FAILED",
+          "Email akun guru tidak ditemukan untuk verifikasi kata sandi saat ini.",
+          { requestId, noStore: true }
+        );
+      }
+
+      const publicClient = createPublicSupabaseClient();
+      if (!publicClient) {
+        return apiError(
+          503,
+          "TEMPORARILY_UNAVAILABLE",
+          "Layanan autentikasi Supabase belum dikonfigurasi.",
+          { requestId, noStore: true }
+        );
+      }
+
+      const { error: verifyErr } = await publicClient.auth.signInWithPassword({
+        email: user.email,
+        password: parsed.data.current_password,
+      });
+
+      if (verifyErr) {
+        if (isRetryableSupabaseAuthError(verifyErr)) {
+          return apiError(
+            503,
+            "TEMPORARILY_UNAVAILABLE",
+            "Koneksi ke layanan autentikasi sedang terganggu. Silakan coba lagi.",
+            { requestId, noStore: true }
+          );
+        }
+        return apiError(
+          422,
+          "VALIDATION_FAILED",
+          "Kata sandi saat ini tidak sesuai.",
+          { requestId, noStore: true }
+        );
+      }
     }
 
     const { error: updateError } = await supabase.auth.updateUser({

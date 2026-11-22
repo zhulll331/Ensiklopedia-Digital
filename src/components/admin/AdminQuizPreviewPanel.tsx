@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff } from "@/components/icons";
 import {
   QUIZ_USAGE_MODE_LABELS,
   type QuizUsageMode,
@@ -68,9 +68,9 @@ export function AdminQuizPreviewPanel({
             className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-[#1f4d38]"
           >
             {showKeys ? (
-              <EyeOff size={14} strokeWidth={1.75} aria-hidden="true" />
+              <EyeOff size={14} aria-hidden="true" />
             ) : (
-              <Eye size={14} strokeWidth={1.75} aria-hidden="true" />
+              <Eye size={14} aria-hidden="true" />
             )}
             Tampilkan Kunci Jawaban &amp; Pembahasan
           </label>
@@ -132,7 +132,6 @@ export function AdminQuizPreviewPanel({
                           <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#166534]">
                             <CheckCircle2
                               size={12}
-                              strokeWidth={1.75}
                               aria-hidden="true"
                             />
                             Kunci

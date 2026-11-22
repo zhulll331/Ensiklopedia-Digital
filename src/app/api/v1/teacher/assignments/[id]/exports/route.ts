@@ -4,15 +4,19 @@ import {
   consumeRateLimit,
   RATE_LIMIT_POLICIES,
 } from "@/lib/server/rate-limit";
-import { getAuthenticatedTeacherId } from "@/modules/learning/auth";
+import {
+  getAuthenticatedTeacherId,
+  verifyOriginAndCsrf,
+} from "@/modules/learning/auth";
 import { mapLearningError } from "@/modules/learning/route-helper";
 import { createTeacherCsvExportAsync } from "@/modules/learning/service";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await verifyOriginAndCsrf(request);
     const teacherId = await getAuthenticatedTeacherId();
     const rl = consumeRateLimit(
       `export:${teacherId}`,

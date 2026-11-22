@@ -10,8 +10,13 @@ import { logServerEvent } from "@/lib/server/logger";
 import {
   createAdminSecretSupabaseClient,
   createAdultSessionSupabaseClient,
+  createPublicSupabaseClient,
 } from "@/lib/server/supabase";
-import type { AdminSessionResult } from "@/modules/admin/auth";
+import {
+  isRetryableSupabaseAuthError,
+  recordAdminAuditSafe,
+  type AdminSessionResult,
+} from "@/modules/admin/auth";
 import {
   mapAdminPeoplePostgresError,
   type SchoolStatus,
@@ -205,11 +210,38 @@ function revalidatePeoplePaths() {
 
 async function loadAuthEmailMapForAdmin(session: AdminSessionResult) {
   const emailMap = new Map<string, string>();
-  if (session.status !== "authenticated" || !isSupabaseAdminConfigured()) {
+  if (
+    session.status !== "authenticated" ||
+    !session.userId ||
+    !isSupabaseAdminConfigured()
+  ) {
     return emailMap;
   }
   const admin = createAdminSecretSupabaseClient();
   if (!admin) return emailMap;
+
+  // Jalur cepat: 1 panggilan RPC SQL tunggal (migrasi 0020)
+  const { data: rpcRows, error: rpcErr } = await admin
+    .schema("api")
+    .rpc("list_admin_teacher_emails", { p_actor_id: session.userId });
+
+  if (!rpcErr && Array.isArray(rpcRows)) {
+    for (const row of rpcRows) {
+      if (row && typeof row === "object") {
+        const uid = (row as { user_id?: unknown }).user_id;
+        const email = (row as { email?: unknown }).email;
+        if (typeof uid === "string" && typeof email === "string" && email) {
+          emailMap.set(uid, email.toLowerCase());
+        }
+      }
+    }
+    return emailMap;
+  }
+
+  // Fallback jika migrasi 0020 belum diterapkan di Supabase proyek
+  if (rpcErr && !isSupabaseSchemaNotReadyError(rpcErr)) {
+    return emailMap;
+  }
 
   for (let page = 1; page <= 5; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({
@@ -676,6 +708,224 @@ export async function setTeacherStatusAsync(
   return {
     ...(data as Record<string, unknown>),
     auth_ban_synced: authBanSynced,
+  };
+}
+
+export async function manageTeacherPasswordAsync(
+  session: AdminSessionResult,
+  input: (
+    | { mode: "send_reset_email" }
+    | { mode: "set_direct_password"; password: string; reason: string }
+  ) & {
+    teacherId: string;
+    requestId: string;
+  }
+) {
+  const { admin, actorId } = assertSupabasePeopleWriteReady(session);
+
+  const { data: profile, error: profileErr } = await admin
+    .schema("app")
+    .from("profiles")
+    .select("user_id, role, display_name, status")
+    .eq("user_id", input.teacherId)
+    .maybeSingle();
+
+  if (profileErr) {
+    throw mapAdminPeoplePostgresError(profileErr) ?? new Error(profileErr.message);
+  }
+  if (!profile) {
+    throw new DomainError(404, "RESOURCE_NOT_FOUND", "Akun guru tidak ditemukan.");
+  }
+  if (profile.role !== "teacher") {
+    throw new DomainError(
+      403,
+      "ACTION_NOT_ALLOWED",
+      "Akun admin tidak dapat diubah kata sandinya melalui form Guru & Sekolah (05_API)."
+    );
+  }
+
+  const { data: authData, error: authFetchErr } =
+    await admin.auth.admin.getUserById(input.teacherId);
+  if (authFetchErr || !authData?.user) {
+    if (authFetchErr && isRetryableSupabaseAuthError(authFetchErr)) {
+      throw new DomainError(
+        503,
+        "TEMPORARILY_UNAVAILABLE",
+        "Koneksi ke layanan autentikasi sedang terganggu. Silakan coba lagi."
+      );
+    }
+    throw new DomainError(
+      404,
+      "RESOURCE_NOT_FOUND",
+      "Akun autentikasi guru tidak ditemukan di Supabase Auth."
+    );
+  }
+
+  if (input.mode === "send_reset_email") {
+    if (profile.status === "suspended") {
+      throw new DomainError(
+        409,
+        "STATE_CONFLICT",
+        "Akun guru sedang disuspensi. Aktifkan kembali akun terlebih dahulu sebelum mengirim tautan reset."
+      );
+    }
+
+    const email = authData.user.email?.trim().toLowerCase();
+    if (!email) {
+      throw new DomainError(
+        422,
+        "VALIDATION_FAILED",
+        "Akun guru tidak memiliki alamat email yang valid di Supabase Auth."
+      );
+    }
+
+    const publicClient = createPublicSupabaseClient();
+    if (!publicClient) {
+      throw new DomainError(
+        503,
+        "TEMPORARILY_UNAVAILABLE",
+        "Klien Supabase publik belum terkonfigurasi."
+      );
+    }
+
+    const publicAppUrl = getServerEnv().PUBLIC_APP_URL.replace(/\/+$/, "");
+    const redirectTo = `${publicAppUrl}/auth/callback?next=/auth/aktivasi`;
+
+    let deliveryMethod: "invite" | "recovery" = "recovery";
+    let sendError: { message?: string } | null = null;
+
+    if (profile.status === "invited") {
+      const { error: inviteErr } = await admin.auth.admin.inviteUserByEmail(
+        email,
+        {
+          redirectTo,
+          data: { display_name: profile.display_name },
+        }
+      );
+      if (!inviteErr) {
+        deliveryMethod = "invite";
+      } else {
+        const { error: recoveryErr } =
+          await publicClient.auth.resetPasswordForEmail(email, { redirectTo });
+        if (!recoveryErr) {
+          deliveryMethod = "recovery";
+        } else {
+          sendError = recoveryErr ?? inviteErr;
+        }
+      }
+    } else {
+      const { error: recoveryErr } =
+        await publicClient.auth.resetPasswordForEmail(email, { redirectTo });
+      if (recoveryErr) {
+        sendError = recoveryErr;
+      }
+    }
+
+    if (sendError) {
+      logServerEvent({
+        request_id: input.requestId || createRequestId(),
+        route: "/api/v1/admin/teachers/[id]/password",
+        action: "admin_teacher_password_reset_email",
+        outcome: "error",
+        status: 503,
+        metadata: {
+          teacher_id: input.teacherId,
+          teacher_status: profile.status,
+          error_message: (sendError.message ?? "send_failed").slice(0, 120),
+        },
+      });
+      throw new DomainError(
+        503,
+        "TEMPORARILY_UNAVAILABLE",
+        "Gagal mengirim email tautan kata sandi melalui Supabase Auth. Periksa konfigurasi SMTP."
+      );
+    }
+
+    await recordAdminAuditSafe({
+      actorId,
+      action: "admin_teacher_password_reset_email",
+      targetType: "teacher",
+      targetId: input.teacherId,
+      requestId: input.requestId,
+      outcome: "success",
+      metadata: {
+        mode: "send_reset_email",
+        delivery_method: deliveryMethod,
+        teacher_status: profile.status,
+      },
+    });
+
+    return {
+      teacher_id: input.teacherId,
+      mode: "send_reset_email" as const,
+      delivery_method: deliveryMethod,
+      email_sent: true,
+      status: profile.status as TeacherAccountStatus,
+    };
+  }
+
+  const { error: updateErr } = await admin.auth.admin.updateUserById(
+    input.teacherId,
+    {
+      password: input.password,
+      email_confirm: true,
+    }
+  );
+
+  if (updateErr) {
+    if (isRetryableSupabaseAuthError(updateErr)) {
+      throw new DomainError(
+        503,
+        "TEMPORARILY_UNAVAILABLE",
+        "Koneksi ke layanan autentikasi sedang terganggu. Silakan coba lagi."
+      );
+    }
+    throw new DomainError(
+      422,
+      "VALIDATION_FAILED",
+      "Gagal menyetel kata sandi guru di Supabase Auth. Pastikan kata sandi minimal 8 karakter."
+    );
+  }
+
+  let activatedFromInvited = false;
+  if (profile.status === "invited") {
+    try {
+      const { error: activateErr } = await admin
+        .schema("api")
+        .rpc("activate_invited_teacher_self", {
+          p_user_id: input.teacherId,
+          p_request_id: input.requestId,
+        });
+      if (!activateErr) {
+        activatedFromInvited = true;
+      }
+    } catch {
+      // Abaikan apabila profil sudah aktif atau RPC belum siap
+    }
+  }
+
+  await recordAdminAuditSafe({
+    actorId,
+    action: "admin_teacher_password_set_direct",
+    targetType: "teacher",
+    targetId: input.teacherId,
+    requestId: input.requestId,
+    outcome: "success",
+    metadata: {
+      mode: "set_direct_password",
+      reason: input.reason,
+      activated_from_invited: activatedFromInvited,
+    },
+  });
+
+  revalidatePeoplePaths();
+  return {
+    teacher_id: input.teacherId,
+    mode: "set_direct_password" as const,
+    password_updated: true,
+    status: (activatedFromInvited
+      ? "active"
+      : profile.status) as TeacherAccountStatus,
   };
 }
 

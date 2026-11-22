@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/icons";
 import { PracticeQuizClient } from "@/components/PracticeQuizClient";
 import { getPublicPracticeQuizByIdAsync } from "@/modules/learning/service";
 
@@ -23,7 +23,7 @@ export default async function PracticeQuizDetailPage({
         href="/kuis"
         className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#1f4d38] underline"
       >
-        <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+        <ArrowLeft size={16} aria-hidden="true" />
         Kembali ke Menu Kuis
       </Link>
 

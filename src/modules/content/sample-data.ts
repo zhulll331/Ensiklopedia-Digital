@@ -1,3 +1,4 @@
+import type { PublicContentMediaPreview } from "./media-helpers";
 import type { ContentKind, ContentStatus, PublicSiteLocation, ReviewType } from "./types";
 
 export interface SampleSource {
@@ -36,6 +37,8 @@ export interface SampleChapterDetail {
   paragraphs: string[];
   glossary_slugs: string[];
   preservation_note: string;
+  cover_media?: PublicContentMediaPreview | null;
+  inline_media?: PublicContentMediaPreview[];
   sources: SampleSource[];
   status: ContentStatus;
   is_sample_seed: true;
@@ -54,6 +57,7 @@ export interface SampleSiteDetail {
   preservation_warning: string;
   location: PublicSiteLocation;
   media_id: string;
+  cover_media?: PublicContentMediaPreview | null;
   sources: SampleSource[];
   status: ContentStatus;
   is_sample_seed: true;
@@ -137,6 +141,130 @@ export const SAMPLE_SOURCES = {
   },
 } satisfies Record<string, SampleSource>;
 
+function toCoverMediaPreview(item: SampleMediaItem): PublicContentMediaPreview {
+  return {
+    id: item.id,
+    src: item.src,
+    alt_text: item.alt_text,
+    caption: item.caption,
+    credit: item.credit,
+    badge: item.badge,
+    width: item.width,
+    height: item.height,
+    role: "cover",
+  };
+}
+
+export const SAMPLE_MEDIA: SampleMediaItem[] = [
+  {
+    id: "media-1",
+    title: "Ilustrasi Menhir & Dolmen",
+    badge: "Ilustrasi",
+    kind: "illustration",
+    src: "/images/samples/menhir-dan-dolmen-banyuwangi.webp",
+    alt_text:
+      "Ilustrasi perbandingan batu tegak menhir di sebelah kiri dan meja batu dolmen di sebelah kanan di alam terbuka Banyuwangi",
+    caption:
+      "Ilustrasi perbandingan bentuk menhir (batu tegak) dan dolmen (meja batu).",
+    credit: "Ilustrasi Kontekstual EDMB (Non-Produksi)",
+    license: "Internal EDMB",
+    scan_status: "cleared",
+    metadata_scrubbed: true,
+    width: 1200,
+    height: 900,
+    related_slug: "menhir-dan-dolmen-di-sekitar-kita",
+  },
+  {
+    id: "media-2",
+    title: "Ilustrasi Batu Kenong",
+    badge: "Ilustrasi",
+    kind: "illustration",
+    src: "/images/samples/batu-kenong-banyuwangi.webp",
+    alt_text:
+      "Ilustrasi batu berbentuk silinder dengan tonjolan bulat di bagian atas menyerupai alat musik kenong di tengah vegetasi Banyuwangi",
+    caption:
+      "Ilustrasi bentuk umum batu kenong sebagai bahan pengenalan visual siswa.",
+    credit: "Ilustrasi Kontekstual EDMB (Non-Produksi)",
+    license: "Internal EDMB",
+    scan_status: "cleared",
+    metadata_scrubbed: true,
+    width: 1200,
+    height: 900,
+    related_slug: "batu-kenong-wilayah-tengah",
+  },
+  {
+    id: "media-3",
+    title: "Ilustrasi Peta Wilayah Umum Banyuwangi",
+    badge: "Ilustrasi",
+    kind: "illustration",
+    src: "/images/samples/peta-wilayah-umum-banyuwangi.webp",
+    alt_text:
+      "Ilustrasi peta artistik bentang alam pegunungan hingga pesisir Banyuwangi dengan zona wilayah umum",
+    caption:
+      "Ilustrasi peta lanskap Banyuwangi (hanya perkiraan wilayah umum tanpa titik koordinat presisi).",
+    credit: "Ilustrasi Kontekstual EDMB (Non-Produksi)",
+    license: "Internal EDMB",
+    scan_status: "cleared",
+    metadata_scrubbed: true,
+    width: 1200,
+    height: 900,
+  },
+  {
+    id: "media-4",
+    title: "Ilustrasi Dolmen Wilayah Selatan",
+    badge: "Ilustrasi",
+    kind: "illustration",
+    src: "/images/samples/dolmen-banyuwangi-selatan.webp",
+    alt_text:
+      "Ilustrasi meja batu dolmen berlumut yang ditopang batu penyangga di perbukitan selatan Banyuwangi",
+    caption:
+      "Ilustrasi meja batu dolmen dengan lempeng batu datar di atas batu penyangga.",
+    credit: "Ilustrasi Kontekstual EDMB (Non-Produksi)",
+    license: "Internal EDMB",
+    scan_status: "cleared",
+    metadata_scrubbed: true,
+    width: 1200,
+    height: 900,
+    related_slug: "dolmen-wilayah-selatan",
+  },
+  {
+    id: "media-5",
+    title: "Ilustrasi Peninggalan Zaman Batu Besar",
+    badge: "Ilustrasi",
+    kind: "illustration",
+    src: "/images/samples/bab-1-zaman-batu-besar.webp",
+    alt_text:
+      "Ilustrasi teras batu besar megalitik Nusantara saat pagi hari di perbukitan hijau Banyuwangi",
+    caption:
+      "Ilustrasi pengantar tradisi batu besar Nusantara untuk bacaan Bab 1 kelas III–IV.",
+    credit: "Ilustrasi Kontekstual EDMB (Non-Produksi)",
+    license: "Internal EDMB",
+    scan_status: "cleared",
+    metadata_scrubbed: true,
+    width: 1200,
+    height: 900,
+    related_slug: "mengenal-zaman-batu-besar",
+  },
+  {
+    id: "media-6",
+    title: "Ilustrasi Pelestarian Situs Budaya oleh Siswa",
+    badge: "Ilustrasi",
+    kind: "illustration",
+    src: "/images/samples/bab-3-pelestarian-budaya.webp",
+    alt_text:
+      "Ilustrasi siswa SD mencatat hasil pengamatan situs batu besar dari balik pagar batas pengaman yang bersih",
+    caption:
+      "Ilustrasi cara siswa mengamati dan ikut menjaga kebersihan serta keutuhan situs budaya.",
+    credit: "Ilustrasi Kontekstual EDMB (Non-Produksi)",
+    license: "Internal EDMB",
+    scan_status: "cleared",
+    metadata_scrubbed: true,
+    width: 1200,
+    height: 900,
+    related_slug: "merawat-peninggalan-leluhur-banyuwangi",
+  },
+];
+
 export const SAMPLE_CHAPTERS: SampleChapterDetail[] = [
   {
     id: "chap-1",
@@ -154,6 +282,8 @@ export const SAMPLE_CHAPTERS: SampleChapterDetail[] = [
     ],
     glossary_slugs: ["megalitik", "arkeologi"],
     preservation_note: "Peninggalan ini rapuh. Lihat dengan mata, jangan dipindahkan atau dicoret.",
+    cover_media: toCoverMediaPreview(SAMPLE_MEDIA[4]!),
+    inline_media: [],
     sources: [SAMPLE_SOURCES.s1],
     status: "published",
     is_sample_seed: true,
@@ -174,6 +304,8 @@ export const SAMPLE_CHAPTERS: SampleChapterDetail[] = [
     ],
     glossary_slugs: ["menhir", "dolmen"],
     preservation_note: "Jangan memanjat atau meletakkan beban di atas peninggalan batu bersejarah.",
+    cover_media: toCoverMediaPreview(SAMPLE_MEDIA[0]!),
+    inline_media: [],
     sources: [SAMPLE_SOURCES.s1, SAMPLE_SOURCES.s2],
     status: "published",
     is_sample_seed: true,
@@ -194,59 +326,11 @@ export const SAMPLE_CHAPTERS: SampleChapterDetail[] = [
     ],
     glossary_slugs: ["pelestarian", "cagar-budaya"],
     preservation_note: "Warisan budaya dijaga bersama; cukup dokumentasikan dari jarak aman tanpa menyentuh.",
+    cover_media: toCoverMediaPreview(SAMPLE_MEDIA[5]!),
+    inline_media: [],
     sources: [SAMPLE_SOURCES.s2],
     status: "published",
     is_sample_seed: true,
-  },
-];
-
-export const SAMPLE_MEDIA: SampleMediaItem[] = [
-  {
-    id: "media-1",
-    title: "Ilustrasi Menhir & Dolmen",
-    badge: "Ilustrasi",
-    kind: "illustration",
-    src: "/images/samples/ilustrasi-menhir-dolmen.svg",
-    alt_text: "Ilustrasi sederhana yang membandingkan batu tegak menhir dan meja batu dolmen di alam terbuka",
-    caption: "Ilustrasi perbandingan bentuk menhir (batu tegak) dan dolmen (meja batu).",
-    credit: "Ilustrasi Contoh EDMB (Non-Produksi)",
-    license: "Internal EDMB",
-    scan_status: "cleared",
-    metadata_scrubbed: true,
-    width: 800,
-    height: 600,
-    related_slug: "menhir-dan-dolmen-di-sekitar-kita",
-  },
-  {
-    id: "media-2",
-    title: "Ilustrasi Batu Kenong",
-    badge: "Ilustrasi",
-    kind: "illustration",
-    src: "/images/samples/ilustrasi-batu-kenong.svg",
-    alt_text: "Ilustrasi batu berbentuk silinder dengan tonjolan bulat di bagian atas menyerupai alat musik kenong",
-    caption: "Ilustrasi bentuk umum batu kenong sebagai bahan pengenalan visual siswa.",
-    credit: "Ilustrasi Contoh EDMB (Non-Produksi)",
-    license: "Internal EDMB",
-    scan_status: "cleared",
-    metadata_scrubbed: true,
-    width: 800,
-    height: 600,
-    related_slug: "batu-kenong-wilayah-tengah",
-  },
-  {
-    id: "media-3",
-    title: "Ilustrasi Peta Wilayah Umum Banyuwangi",
-    badge: "Ilustrasi",
-    kind: "illustration",
-    src: "/images/samples/ilustrasi-peta-wilayah.svg",
-    alt_text: "Ilustrasi lanskap perbukitan dan pesisir Banyuwangi sebagai pengantar wilayah umum",
-    caption: "Ilustrasi lanskap Banyuwangi (bukan foto lapangan atau titik koordinat presisi).",
-    credit: "Ilustrasi Contoh EDMB (Non-Produksi)",
-    license: "Internal EDMB",
-    scan_status: "cleared",
-    metadata_scrubbed: true,
-    width: 800,
-    height: 600,
   },
 ];
 
@@ -276,6 +360,7 @@ export const SAMPLE_SITES: SampleSiteDetail[] = [
       display_zoom_max: 11,
     },
     media_id: "media-1",
+    cover_media: toCoverMediaPreview(SAMPLE_MEDIA[0]!),
     sources: [SAMPLE_SOURCES.s1],
     status: "published",
     is_sample_seed: true,
@@ -304,6 +389,7 @@ export const SAMPLE_SITES: SampleSiteDetail[] = [
       display_zoom_max: 11,
     },
     media_id: "media-2",
+    cover_media: toCoverMediaPreview(SAMPLE_MEDIA[1]!),
     sources: [SAMPLE_SOURCES.s1, SAMPLE_SOURCES.s2],
     status: "published",
     is_sample_seed: true,
@@ -330,7 +416,8 @@ export const SAMPLE_SITES: SampleSiteDetail[] = [
       precision_label: "Perkiraan wilayah umum",
       display_zoom_max: 11,
     },
-    media_id: "media-1",
+    media_id: "media-4",
+    cover_media: toCoverMediaPreview(SAMPLE_MEDIA[3]!),
     sources: [SAMPLE_SOURCES.s2],
     status: "published",
     is_sample_seed: true,
@@ -418,7 +505,7 @@ export const SAMPLE_VIDEOS: SampleVideoItem[] = [
     summary: "Kerangka pemutar video dengan poster, kontrol manual (tanpa autoplay), takarir, dan transkrip teks.",
     duration_label: "02:30 (contoh)",
     target_grades: [3, 4],
-    poster_src: "/images/samples/ilustrasi-menhir-dolmen.svg",
+    poster_src: "/images/samples/menhir-dan-dolmen-banyuwangi.webp",
     poster_alt: "Poster pengantar video animasi mengenal menhir dan dolmen",
     transcript: [
       "[00:00] Halo teman-teman kelas tiga dan empat!",

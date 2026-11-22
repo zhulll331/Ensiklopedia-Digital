@@ -58,6 +58,19 @@ export default async function TentangPage() {
             </span>
             .
           </li>
+          <li>
+            Atribusi grafis: ikon antarmuka (UIcons) bersumber dari{" "}
+            <a
+              href="https://www.flaticon.com/uicons"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#1f4d38] underline"
+            >
+              Flaticon
+            </a>{" "}
+            dan disajikan sebagai sprite SVG lokal same-origin tanpa memuat
+            font atau skrip CDN pihak ketiga.
+          </li>
         </ul>
       </section>
     </div>

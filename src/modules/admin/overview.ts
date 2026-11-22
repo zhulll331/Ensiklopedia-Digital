@@ -115,9 +115,8 @@ export function summarizeAdminOverview(
 export async function getAdminOverviewDataAsync(
   session: AdminSessionResult
 ): Promise<AdminOverviewData> {
-  const revisions = await listAdminRevisionsAsync();
-
   if (!isSupabaseConfigured() || session.mode === "local_demo") {
+    const revisions = await listAdminRevisionsAsync();
     return summarizeAdminOverview(
       revisions,
       SAMPLE_QUARANTINE_MEDIA,
@@ -126,11 +125,14 @@ export async function getAdminOverviewDataAsync(
     );
   }
 
-  let quarantineMedia: AdminQuarantineMediaRow[] = [];
-  let totalQuarantineCount = 0;
-
-  const adultClient = await createAdultSessionSupabaseClient();
-  if (adultClient) {
+  const loadQuarantineMedia = async (): Promise<{
+    rows: AdminQuarantineMediaRow[];
+    totalCount: number;
+  }> => {
+    const adultClient = await createAdultSessionSupabaseClient();
+    if (!adultClient) {
+      return { rows: [], totalCount: 0 };
+    }
     const { data, count, error } = await adultClient
       .schema("app")
       .from("media_assets")
@@ -143,7 +145,7 @@ export async function getAdminOverviewDataAsync(
       .limit(20);
 
     if (!error && data) {
-      quarantineMedia = data.map((row) => ({
+      const mapped = data.map((row) => ({
         id: String(row.id),
         kind: String(row.kind),
         storage_path: String(row.storage_path),
@@ -155,55 +157,74 @@ export async function getAdminOverviewDataAsync(
           : null,
         created_at: String(row.created_at),
       }));
-      totalQuarantineCount = typeof count === "number" ? count : quarantineMedia.length;
-    } else if (error && !isSupabaseSchemaNotReadyError(error)) {
-      quarantineMedia = [];
-      totalQuarantineCount = 0;
+      return {
+        rows: mapped,
+        totalCount: typeof count === "number" ? count : mapped.length,
+      };
     }
-  }
+    return { rows: [], totalCount: 0 };
+  };
 
-  let recentJobRuns: AdminJobRunRow[] = [];
-  let jobRunsMigrationPending = false;
-
-  if (isSupabaseAdminConfigured() && session.userId) {
+  const loadRecentJobs = async (): Promise<{
+    jobs: AdminJobRunRow[];
+    migrationPending: boolean;
+  }> => {
+    if (!isSupabaseAdminConfigured() || !session.userId) {
+      return { jobs: [], migrationPending: false };
+    }
     const adminSecretClient = createAdminSecretSupabaseClient();
-    if (adminSecretClient) {
-      const { data: jobData, error: jobErr } = await adminSecretClient
-        .schema("api")
-        .rpc("get_admin_recent_job_runs", {
-          p_actor_id: session.userId,
-          p_limit: 5,
-        });
-
-      if (jobErr) {
-        if (isSupabaseSchemaNotReadyError(jobErr)) {
-          jobRunsMigrationPending = true;
-        }
-      } else if (Array.isArray(jobData)) {
-        recentJobRuns = jobData.map((row) => ({
-          id: String((row as Record<string, unknown>).id ?? ""),
-          job_type: String((row as Record<string, unknown>).job_type ?? ""),
-          status: ((row as Record<string, unknown>).status ?? "succeeded") as
-            | "running"
-            | "succeeded"
-            | "failed",
-          started_at: String((row as Record<string, unknown>).started_at ?? ""),
-          finished_at: (row as Record<string, unknown>).finished_at
-            ? String((row as Record<string, unknown>).finished_at)
-            : null,
-          safe_error_code: (row as Record<string, unknown>).safe_error_code
-            ? String((row as Record<string, unknown>).safe_error_code)
-            : null,
-        }));
-      }
+    if (!adminSecretClient) {
+      return { jobs: [], migrationPending: false };
     }
-  }
+    const { data: jobData, error: jobErr } = await adminSecretClient
+      .schema("api")
+      .rpc("get_admin_recent_job_runs", {
+        p_actor_id: session.userId,
+        p_limit: 5,
+      });
+
+    if (jobErr) {
+      return {
+        jobs: [],
+        migrationPending: isSupabaseSchemaNotReadyError(jobErr),
+      };
+    }
+
+    if (!Array.isArray(jobData)) {
+      return { jobs: [], migrationPending: false };
+    }
+
+    return {
+      jobs: jobData.map((row) => ({
+        id: String((row as Record<string, unknown>).id ?? ""),
+        job_type: String((row as Record<string, unknown>).job_type ?? ""),
+        status: ((row as Record<string, unknown>).status ?? "succeeded") as
+          | "running"
+          | "succeeded"
+          | "failed",
+        started_at: String((row as Record<string, unknown>).started_at ?? ""),
+        finished_at: (row as Record<string, unknown>).finished_at
+          ? String((row as Record<string, unknown>).finished_at)
+          : null,
+        safe_error_code: (row as Record<string, unknown>).safe_error_code
+          ? String((row as Record<string, unknown>).safe_error_code)
+          : null,
+      })),
+      migrationPending: false,
+    };
+  };
+
+  const [revisions, quarantineResult, jobsResult] = await Promise.all([
+    listAdminRevisionsAsync(),
+    loadQuarantineMedia(),
+    loadRecentJobs(),
+  ]);
 
   return summarizeAdminOverview(
     revisions,
-    quarantineMedia,
-    recentJobRuns,
-    jobRunsMigrationPending,
-    totalQuarantineCount
+    quarantineResult.rows,
+    jobsResult.jobs,
+    jobsResult.migrationPending,
+    quarantineResult.totalCount
   );
 }

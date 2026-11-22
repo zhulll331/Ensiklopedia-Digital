@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "@/components/icons";
 import { AdminSignOutButton } from "./AdminSignOutButton";
 import { fetchAdminCsrfToken } from "./csrf-client";
 
@@ -181,7 +181,7 @@ export function AdminMfaVerifyClient({
           disabled={verifying}
           className="btn-primary min-h-12 disabled:opacity-60"
         >
-          <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+          <ShieldCheck size={18} aria-hidden="true" />
           {verifying ? "Memverifikasi..." : "Verifikasi & Lanjutkan"}
         </button>
       </form>
