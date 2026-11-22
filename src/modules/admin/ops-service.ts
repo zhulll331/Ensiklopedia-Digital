@@ -354,7 +354,7 @@ function assertSupabaseOpsReady(session: AdminSessionResult) {
 }
 
 /**
- * Membaca pengaturan publik allowlist (6 kunci) untuk /, /tentang, dan GET /api/v1/settings/public.
+ * Membaca pengaturan publik allowlist (10 kunci) untuk /, /tentang, dan GET /api/v1/settings/public.
  * Selalu fallback ke DEFAULT_SITE_SETTINGS bila Supabase belum diisi atau skema belum siap.
  */
 export async function getPublicSiteSettingsAsync(): Promise<PublicSiteSettingsValues> {
@@ -622,8 +622,8 @@ export async function listClearedVisualPickerOptionsAsync(
     const url = asset.storage_path.startsWith("/")
       ? asset.storage_path
       : admin.storage
-          .from(asset.storage_bucket)
-          .getPublicUrl(asset.storage_path).data.publicUrl;
+        .from(asset.storage_bucket)
+        .getPublicUrl(asset.storage_path).data.publicUrl;
 
     if (!url || seenUrls.has(url)) continue;
     seenUrls.add(url);

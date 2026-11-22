@@ -11,6 +11,7 @@
 /coverage
 /playwright-report
 /test-results
+*.tsbuildinfo
 
 # Env & secrets (never commit real secrets)
 .env
