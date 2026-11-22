@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { isValidJoinCodeFormat, normalizeJoinCode } from "@/modules/learning/quiz";
 import type { PublicQuizQuestion } from "@/modules/learning/sample-quizzes";
+import { SkeletonStudentTask } from "./Skeletons";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
 
@@ -423,11 +424,7 @@ export function StudentTaskClient() {
   }
 
   if (mode === "loading") {
-    return (
-      <div className="py-8 text-center text-sm font-semibold text-[#3a4640]">
-        Memeriksa sesi tugas...
-      </div>
-    );
+    return <SkeletonStudentTask />;
   }
 
   if (mode === "unavailable") {

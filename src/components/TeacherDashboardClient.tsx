@@ -12,6 +12,7 @@ import {
   RefreshCw,
   ShieldAlert,
 } from "lucide-react";
+import { SkeletonTeacherPortal } from "./Skeletons";
 
 export interface TeacherDashboardClientProps {
   authMode?: "supabase" | "local_demo";
@@ -533,7 +534,7 @@ export function TeacherDashboardClient({
   }
 
   if (authState === "loading") {
-    return <p className="text-sm font-semibold text-[#3a4640]">Memuat portal guru...</p>;
+    return <SkeletonTeacherPortal />;
   }
 
   if (authState === "unauthenticated") {

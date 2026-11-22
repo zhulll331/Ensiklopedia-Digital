@@ -14,6 +14,7 @@ import {
   ShieldOff,
 } from "lucide-react";
 import { fetchAdminCsrfToken } from "@/components/admin/csrf-client";
+import { SkeletonSupportResults } from "@/components/Skeletons";
 import {
   SUPPORT_DURATION_PRESETS,
   computeSupportRemainingSeconds,
@@ -506,6 +507,10 @@ export function AdminSupportClient({
           <AlertCircle size={16} strokeWidth={1.75} aria-hidden="true" />
           <span>Kesalahan: {resultsErr}</span>
         </p>
+      ) : null}
+
+      {activeSession && loadingResults && !loadedResults ? (
+        <SkeletonSupportResults />
       ) : null}
 
       {/* Hasil Kiriman Terbatas (hanya tampil dalam Mode Dukungan Aktif) */}

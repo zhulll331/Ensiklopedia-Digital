@@ -510,4 +510,63 @@
   .hero-bg-media {
     display: none;
   }
+
+  .edmb-skeleton,
+  .edmb-skeleton-on-dark {
+    background-color: Canvas;
+    border: 1px solid GrayText;
+  }
+
+  .edmb-skeleton::after,
+  .edmb-skeleton-on-dark::after {
+    display: none;
+  }
+}
+
+@layer components {
+  .edmb-skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background-color: #e6dfd3;
+  }
+
+  .edmb-skeleton-on-dark {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background-color: rgba(255, 255, 255, 0.16);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .edmb-skeleton::after,
+    .edmb-skeleton-on-dark::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.55) 50%,
+        transparent 100%
+      );
+      animation: edmb-skeleton-shimmer 1.6s ease-in-out infinite;
+    }
+
+    .edmb-skeleton-on-dark::after {
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.24) 50%,
+        transparent 100%
+      );
+    }
+  }
+
+  @keyframes edmb-skeleton-shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
 }
