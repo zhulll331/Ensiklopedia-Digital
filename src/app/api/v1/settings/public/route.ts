@@ -37,5 +37,5 @@ export async function GET() {
       privacy_email: settings.contact_email,
       privacy_notice_summary: settings.privacy_notice_summary,
     },
-  });
+  }, { publicCache: true });
 }

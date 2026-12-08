@@ -9,9 +9,16 @@ import {
 import {
   getMediaByIdAsync,
   getPublishedSiteBySlugAsync,
+  listPublishedSitesAsync,
 } from "@/modules/content/service";
 
 export const revalidate = 60;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  const sites = await listPublishedSitesAsync();
+  return sites.map((site) => ({ slug: site.slug }));
+}
 
 export default async function SiteDetailPage({
   params,

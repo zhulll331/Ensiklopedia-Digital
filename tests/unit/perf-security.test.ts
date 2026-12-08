@@ -1,12 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { shouldRefreshSupabaseSessionFromCookies } from "@/lib/supabase-cookie-expiry";
 
-const { cookieStoreGetMock } = vi.hoisted(() => ({
-  cookieStoreGetMock: vi.fn(),
-}));
+const { cookieStoreGetMock, createAdultSessionSupabaseClientMock } = vi.hoisted(
+  () => ({
+    cookieStoreGetMock: vi.fn(),
+    createAdultSessionSupabaseClientMock: vi.fn(),
+  })
+);
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({
@@ -14,8 +17,27 @@ vi.mock("next/headers", () => ({
     get: cookieStoreGetMock,
   }),
 }));
+vi.mock("@/lib/server/supabase", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/supabase")>();
+  return {
+    ...actual,
+    createAdultSessionSupabaseClient: createAdultSessionSupabaseClientMock,
+  };
+});
 
-import { CSRF_COOKIE_NAME, verifyOriginAndCsrf } from "@/modules/learning/auth";
+import { resetServerEnvCacheForTests } from "@/lib/server/env";
+import { apiOk } from "@/lib/server/http";
+import {
+  consumeRateLimit,
+  RATE_LIMIT_POLICIES,
+  resetRateLimitsForTests,
+} from "@/lib/server/rate-limit";
+import {
+  CSRF_COOKIE_NAME,
+  getAuthenticatedTeacherId,
+  verifyOriginAndCsrf,
+  verifySameOriginIfPresent,
+} from "@/modules/learning/auth";
 
 function makeJwtWithExp(exp: number): string {
   const header = Buffer.from(JSON.stringify({ alg: "HS256" }), "utf8").toString(
@@ -136,5 +158,133 @@ describe("Penguatan Keamanan CSRF & Migrasi Performa (Tahap 1)", () => {
       /grant execute on function api\.list_admin_teacher_emails\(uuid\) to service_role/i
     );
     expect(sql).not.toMatch(/\bdrop table\b|\btruncate table\b/i);
+  });
+});
+
+describe("Audit Keamanan Lanjutan, Cache Publik, & Fail-Closed Auth", () => {
+  const originalEnv = { ...process.env };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetRateLimitsForTests();
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+    resetServerEnvCacheForTests();
+  });
+
+  it("consumeRateLimit membatasi jumlah bucket pada memori tanpa overflow dan menyediakan kebijakan baru", () => {
+    expect(RATE_LIMIT_POLICIES.teacher_login.limit).toBeGreaterThan(0);
+    expect(RATE_LIMIT_POLICIES.teacher_register.limit).toBeGreaterThan(0);
+    expect(RATE_LIMIT_POLICIES.practice_check.limit).toBeGreaterThan(0);
+    expect(RATE_LIMIT_POLICIES.teacher_search.limit).toBeGreaterThan(0);
+
+    for (let i = 0; i < 10_050; i += 1) {
+      const res = consumeRateLimit(`flood-key-${i}`, 5, 60);
+      expect(res.allowed).toBe(true);
+    }
+    const recent = consumeRateLimit("flood-key-10049", 5, 60);
+    expect(recent.allowed).toBe(true);
+    expect(recent.remaining).toBe(3);
+  });
+
+  it("verifySameOriginIfPresent menolak origin/referer lintas domain dan mengizinkan same-host", () => {
+    const okReq = new NextRequest("https://edmb.example.com/api/v1/join/resolve", {
+      method: "POST",
+      headers: {
+        host: "edmb.example.com",
+        origin: "https://edmb.example.com",
+      },
+    });
+    expect(() => verifySameOriginIfPresent(okReq)).not.toThrow();
+
+    const evilOriginReq = new NextRequest(
+      "https://edmb.example.com/api/v1/join/resolve",
+      {
+        method: "POST",
+        headers: {
+          host: "edmb.example.com",
+          origin: "https://evil.example.net",
+        },
+      }
+    );
+    expect(() => verifySameOriginIfPresent(evilOriginReq)).toThrow(/Origin/i);
+
+    const evilRefererReq = new NextRequest(
+      "https://edmb.example.com/api/v1/join/resolve",
+      {
+        method: "POST",
+        headers: {
+          host: "edmb.example.com",
+          referer: "https://evil.example.net/steal",
+        },
+      }
+    );
+    expect(() => verifySameOriginIfPresent(evilRefererReq)).toThrow(/Referer/i);
+  });
+
+  it("apiOk mendukung header public s-maxage serta mempertahankan private no-store untuk endpoint privat", () => {
+    const pubRes = apiOk({ items: [] }, { publicCache: true });
+    expect(pubRes.headers.get("cache-control")).toBe(
+      "public, s-maxage=60, stale-while-revalidate=300"
+    );
+
+    const privRes = apiOk({ ok: true }, { noStore: true });
+    expect(privRes.headers.get("cache-control")).toContain("private, no-store");
+  });
+
+  it("getAuthenticatedTeacherId bersikap fail-closed saat query profil error dan menolak akun admin", async () => {
+    process.env.SUPABASE_URL = "https://proj.supabase.co";
+    process.env.SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
+    resetServerEnvCacheForTests();
+
+    createAdultSessionSupabaseClientMock.mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "user-teacher-1" } },
+          error: null,
+        }),
+      },
+      schema: () => ({
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: null,
+                error: { message: "permission denied" },
+              }),
+            }),
+          }),
+        }),
+      }),
+    });
+
+    await expect(getAuthenticatedTeacherId()).rejects.toThrow(
+      /Gagal memverifikasi status profil guru/i
+    );
+
+    createAdultSessionSupabaseClientMock.mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "user-admin-1" } },
+          error: null,
+        }),
+      },
+      schema: () => ({
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: { role: "admin", status: "active" },
+                error: null,
+              }),
+            }),
+          }),
+        }),
+      }),
+    });
+
+    await expect(getAuthenticatedTeacherId()).rejects.toThrow(/Administrator/i);
   });
 });

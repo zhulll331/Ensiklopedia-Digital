@@ -28,6 +28,6 @@ export async function GET(request: NextRequest) {
     {
       items: result.items,
     },
-    { nextCursor: result.nextCursor }
+    { nextCursor: result.nextCursor, publicCache: true }
   );
 }

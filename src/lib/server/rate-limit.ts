@@ -8,6 +8,7 @@ interface BucketEntry {
   expiresAtMs: number;
 }
 
+const MAX_BUCKETS = 10_000;
 const globalLimiterKey = Symbol.for("edmb.rateLimiter.v1");
 
 function getBuckets(): Map<string, BucketEntry> {
@@ -16,6 +17,22 @@ function getBuckets(): Map<string, BucketEntry> {
     g[globalLimiterKey] = new Map();
   }
   return g[globalLimiterKey];
+}
+
+function pruneBucketsIfNeeded(buckets: Map<string, BucketEntry>, nowMs: number): void {
+  if (buckets.size < MAX_BUCKETS) {
+    return;
+  }
+  for (const [key, entry] of buckets) {
+    if (entry.expiresAtMs <= nowMs) {
+      buckets.delete(key);
+    }
+  }
+  while (buckets.size >= MAX_BUCKETS) {
+    const oldestKey = buckets.keys().next().value;
+    if (oldestKey === undefined) break;
+    buckets.delete(oldestKey);
+  }
 }
 
 export function resetRateLimitsForTests(): void {
@@ -39,6 +56,9 @@ export function consumeRateLimit(
   const existing = buckets.get(bucketKey);
 
   if (!existing || existing.expiresAtMs <= nowMs) {
+    if (!existing) {
+      pruneBucketsIfNeeded(buckets, nowMs);
+    }
     const expiresAtMs = nowMs + windowSeconds * 1000;
     buckets.set(bucketKey, { count: 1, expiresAtMs });
     return { allowed: true, remaining: Math.max(0, limit - 1), retryAfterSeconds: 0 };
@@ -76,4 +96,8 @@ export const RATE_LIMIT_POLICIES = {
   admin_ops: { limit: 15, windowSeconds: 15 * 60 },
   teacher_activate: { limit: 15, windowSeconds: 15 * 60 },
   teacher_password_reset: { limit: 5, windowSeconds: 15 * 60 },
+  teacher_login: { limit: 10, windowSeconds: 60 },
+  teacher_register: { limit: 5, windowSeconds: 15 * 60 },
+  practice_check: { limit: 30, windowSeconds: 60 },
+  teacher_search: { limit: 40, windowSeconds: 60 },
 } as const;

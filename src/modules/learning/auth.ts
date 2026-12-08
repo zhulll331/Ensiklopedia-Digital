@@ -14,44 +14,50 @@ export const CSRF_COOKIE_NAME =
 
 export const DEMO_TEACHER_COOKIE_NAME = "edmb_teacher_demo";
 
-export async function verifyOriginAndCsrf(request: NextRequest): Promise<void> {
+export function verifySameOriginIfPresent(request: NextRequest): void {
   const origin = request.headers.get("origin");
   const referer = request.headers.get("referer");
   const host =
     request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
     request.headers.get("host");
 
-  if (host) {
-    if (origin) {
-      try {
-        const parsedOrigin = new URL(origin);
-        if (parsedOrigin.host !== host) {
-          throw new DomainError(
-            403,
-            "ACTION_NOT_ALLOWED",
-            "Origin permintaan tidak diizinkan."
-          );
-        }
-      } catch (err) {
-        if (err instanceof DomainError) throw err;
-        throw new DomainError(403, "ACTION_NOT_ALLOWED", "Origin tidak valid.");
+  if (!host) {
+    return;
+  }
+
+  if (origin) {
+    try {
+      const parsedOrigin = new URL(origin);
+      if (parsedOrigin.host !== host) {
+        throw new DomainError(
+          403,
+          "ACTION_NOT_ALLOWED",
+          "Origin permintaan tidak diizinkan."
+        );
       }
-    } else if (referer) {
-      try {
-        const parsedReferer = new URL(referer);
-        if (parsedReferer.host !== host) {
-          throw new DomainError(
-            403,
-            "ACTION_NOT_ALLOWED",
-            "Referer permintaan tidak diizinkan."
-          );
-        }
-      } catch (err) {
-        if (err instanceof DomainError) throw err;
-        throw new DomainError(403, "ACTION_NOT_ALLOWED", "Referer tidak valid.");
+    } catch (err) {
+      if (err instanceof DomainError) throw err;
+      throw new DomainError(403, "ACTION_NOT_ALLOWED", "Origin tidak valid.");
+    }
+  } else if (referer) {
+    try {
+      const parsedReferer = new URL(referer);
+      if (parsedReferer.host !== host) {
+        throw new DomainError(
+          403,
+          "ACTION_NOT_ALLOWED",
+          "Referer permintaan tidak diizinkan."
+        );
       }
+    } catch (err) {
+      if (err instanceof DomainError) throw err;
+      throw new DomainError(403, "ACTION_NOT_ALLOWED", "Referer tidak valid.");
     }
   }
+}
+
+export async function verifyOriginAndCsrf(request: NextRequest): Promise<void> {
+  verifySameOriginIfPresent(request);
 
   const headerToken = request.headers.get("x-csrf-token");
   const cookieStore = await cookies();
@@ -106,18 +112,32 @@ export async function getAuthenticatedTeacherId(): Promise<string> {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (!profileErr) {
-      if (
-        !profile ||
-        profile.role !== "teacher" ||
-        profile.status !== "active"
-      ) {
-        throw new DomainError(
-          403,
-          "ACTION_NOT_ALLOWED",
-          "Akun ini belum aktif atau tidak memiliki peran guru aktif."
-        );
-      }
+    if (profileErr) {
+      throw new DomainError(
+        403,
+        "ACTION_NOT_ALLOWED",
+        "Gagal memverifikasi status profil guru. Silakan masuk ulang."
+      );
+    }
+
+    if (profile?.role === "admin") {
+      throw new DomainError(
+        403,
+        "ACTION_NOT_ALLOWED",
+        "Akun ini berperan sebagai Administrator. Masuk melalui /admin atau gunakan akun khusus guru."
+      );
+    }
+
+    if (
+      !profile ||
+      profile.role !== "teacher" ||
+      profile.status !== "active"
+    ) {
+      throw new DomainError(
+        403,
+        "ACTION_NOT_ALLOWED",
+        "Akun ini belum aktif atau tidak memiliki peran guru aktif."
+      );
     }
 
     return user.id;

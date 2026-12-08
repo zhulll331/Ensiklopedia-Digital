@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ExternalLink, Play } from "@/components/icons";
 import { detectExternalMediaPreview } from "@/modules/admin/external-media";
 import { shouldSkipImageOptimization } from "@/modules/content/media-helpers";
@@ -14,6 +15,29 @@ import type {
 } from "@/modules/content/sample-data";
 
 type MediaTabKey = "galeri" | "video" | "glosarium";
+
+function MediaTabUrlSync({
+  onSync,
+}: {
+  onSync: (tab: MediaTabKey) => void;
+}) {
+  const searchParams = useSearchParams();
+  const rawTab = searchParams.get("tab");
+  const nextTab: MediaTabKey =
+    rawTab === "video"
+      ? "video"
+      : rawTab === "glosarium"
+        ? "glosarium"
+        : "galeri";
+
+  useEffect(() => {
+    if (rawTab) {
+      onSync(nextTab);
+    }
+  }, [rawTab, nextTab, onSync]);
+
+  return null;
+}
 
 export function MediaTabsClient({
   gallery,
@@ -125,6 +149,9 @@ export function MediaTabsClient({
 
   return (
     <div ref={containerRef} className="space-y-6">
+      <Suspense fallback={null}>
+        <MediaTabUrlSync onSync={setActiveTab} />
+      </Suspense>
       <div
         role="tablist"
         aria-label="Bagian Media Belajar"

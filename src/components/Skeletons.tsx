@@ -14,7 +14,7 @@ export function SkeletonContainer({
   return (
     <div aria-busy="true" className={className}>
       <progress aria-label={label} className="visually-hidden" />
-      <div aria-hidden="true" className="contents">
+      <div aria-hidden="true" inert className="contents">
         {children}
       </div>
     </div>

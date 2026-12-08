@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EdmbLogo } from "@/components/EdmbLogo";
 import { TeacherDashboardClient } from "@/components/TeacherDashboardClient";
 import { isSupabaseConfigured } from "@/lib/server/env";
+import { listActiveSchoolsForOnboardingAsync } from "@/modules/learning/teacher-onboarding";
 
 export const dynamic = "force-dynamic";
 
@@ -10,10 +11,12 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function GuruDashboardPage() {
+export default async function GuruDashboardPage() {
   const authMode: "supabase" | "local_demo" = isSupabaseConfigured()
     ? "supabase"
     : "local_demo";
+  const onboardingSchools =
+    authMode === "supabase" ? await listActiveSchoolsForOnboardingAsync() : [];
 
   return (
     <div className="mx-auto max-w-[75rem] space-y-6 px-4 py-10 sm:px-6 lg:px-8">
@@ -33,7 +36,10 @@ export default function GuruDashboardPage() {
           </Link>
         </header>
 
-        <TeacherDashboardClient authMode={authMode} />
+        <TeacherDashboardClient
+          authMode={authMode}
+          onboardingSchools={onboardingSchools}
+        />
       </main>
     </div>
   );

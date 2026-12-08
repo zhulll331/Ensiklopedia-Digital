@@ -12,5 +12,5 @@ export async function GET(request: NextRequest) {
   }
 
   const items = await listGlossaryTermsAsync(parsed.data);
-  return apiOk({ items });
+  return apiOk({ items }, { publicCache: true });
 }

@@ -12,8 +12,11 @@ export async function GET(
   }
 
   const chapters = await listPublishedChaptersAsync();
-  return apiOk({
-    book_slug: slug,
-    chapters,
-  });
+  return apiOk(
+    {
+      book_slug: slug,
+      chapters,
+    },
+    { publicCache: true }
+  );
 }

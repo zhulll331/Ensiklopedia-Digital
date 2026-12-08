@@ -32,6 +32,10 @@ export const NO_STORE_HEADERS = {
   "X-Robots-Tag": "noindex, nofollow",
 } as const;
 
+export const PUBLIC_EDGE_CACHE_HEADERS = {
+  "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+} as const;
+
 export function apiOk<T>(
   data: T,
   options?: {
@@ -39,6 +43,7 @@ export function apiOk<T>(
     requestId?: string;
     nextCursor?: string | null;
     noStore?: boolean;
+    publicCache?: boolean;
     headers?: Record<string, string>;
   }
 ) {
@@ -49,6 +54,7 @@ export function apiOk<T>(
   }
 
   const headers: Record<string, string> = {
+    ...(options?.publicCache ? PUBLIC_EDGE_CACHE_HEADERS : {}),
     ...(options?.noStore ? NO_STORE_HEADERS : {}),
     ...(options?.headers ?? {}),
   };

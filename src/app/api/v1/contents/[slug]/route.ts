@@ -18,5 +18,5 @@ export async function GET(
     return apiError(404, "RESOURCE_NOT_FOUND", "Konten tidak ditemukan.");
   }
 
-  return apiOk(found);
+  return apiOk(found, { publicCache: true });
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Search, X } from "@/components/icons";
 import { EdmbLogo } from "./EdmbLogo";
+import { usePublicNavTransition } from "./PublicNavigationShell";
 
 const NAV_ITEMS = [
   { href: "/", label: "Beranda" },
@@ -25,6 +26,27 @@ export function Navbar({
   const isHome = pathname === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { pendingPath, startNavigation } = usePublicNavTransition();
+
+  function handleNavClick(
+    e: MouseEvent<HTMLAnchorElement>,
+    href: string,
+    closeMenu = false
+  ) {
+    if (closeMenu) {
+      setMobileOpen(false);
+    }
+    if (
+      !e.defaultPrevented &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.shiftKey &&
+      !e.altKey &&
+      e.button === 0
+    ) {
+      startNavigation(href);
+    }
+  }
 
   useEffect(() => {
     const onScroll = () => {
@@ -54,6 +76,7 @@ export function Navbar({
       >
         <Link
           href="/"
+          onClick={(e) => handleNavClick(e, "/", true)}
           className="inline-flex min-h-11 items-center gap-2.5 font-bold text-white no-underline"
         >
           <EdmbLogo
@@ -76,20 +99,25 @@ export function Navbar({
                 item.href === "/"
                   ? pathname === "/"
                   : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const isPending =
+                pendingPath !== null && pendingPath === item.href;
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    onClick={(e) => handleNavClick(e, item.href)}
                     aria-current={active ? "page" : undefined}
                     className={
-                      active
+                      active || isPending
                         ? "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/35 bg-white/20 px-3.5 py-2 text-sm font-bold text-white no-underline shadow-sm"
                         : "inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-sm font-semibold text-white/90 no-underline transition hover:bg-white/15 hover:text-white"
                     }
                   >
-                    {active ? (
+                    {active || isPending ? (
                       <span
-                        className="h-1.5 w-1.5 rounded-full bg-[#e0a526]"
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isPending ? "animate-pulse bg-[#faf6ee]" : "bg-[#e0a526]"
+                        }`}
                         aria-hidden="true"
                       />
                     ) : null}
@@ -104,6 +132,7 @@ export function Navbar({
         <div className="flex items-center gap-2">
           <Link
             href="/ensiklopedia#cari"
+            onClick={(e) => handleNavClick(e, "/ensiklopedia", true)}
             aria-label="Cari materi ensiklopedia"
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-white/12 text-white transition hover:bg-white/22"
           >
@@ -145,21 +174,25 @@ export function Navbar({
                   item.href === "/"
                     ? pathname === "/"
                     : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const isPending =
+                  pendingPath !== null && pendingPath === item.href;
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={(e) => handleNavClick(e, item.href, true)}
                       aria-current={active ? "page" : undefined}
                       className={
-                        active
+                        active || isPending
                           ? "flex min-h-12 items-center gap-2 rounded-xl border border-white/30 bg-white/20 px-4 py-2 font-bold text-white no-underline"
                           : "flex min-h-12 items-center rounded-xl px-4 py-2 font-semibold text-white/90 no-underline hover:bg-white/12 hover:text-white"
                       }
                     >
-                      {active ? (
+                      {active || isPending ? (
                         <span
-                          className="h-2 w-2 rounded-full bg-[#e0a526]"
+                          className={`h-2 w-2 rounded-full ${
+                            isPending ? "animate-pulse bg-[#faf6ee]" : "bg-[#e0a526]"
+                          }`}
                           aria-hidden="true"
                         />
                       ) : null}

@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import {
+  PublicMainContent,
+  PublicNavigationShell,
+} from "@/components/PublicNavigationShell";
 import { getPublicSiteSettingsAsync } from "@/modules/admin/ops-service";
 
 export default async function PublicLayout({
@@ -26,11 +30,11 @@ export default async function PublicLayout({
         <div className="absolute top-52 left-1/3 h-60 w-60 rounded-full bg-[#2aa3ad]/20 blur-3xl" />
       </div>
 
-      <Navbar customLogoUrl={settings.site_logo_url} />
+      <PublicNavigationShell>
+        <Navbar customLogoUrl={settings.site_logo_url} />
 
-      <main id="konten-utama" tabIndex={-1} className="flex-1">
-        {children}
-      </main>
+        <PublicMainContent>{children}</PublicMainContent>
+      </PublicNavigationShell>
 
       <Footer
         customLogoUrl={settings.site_logo_url}

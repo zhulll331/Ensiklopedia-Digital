@@ -2,9 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "@/components/icons";
 import { PracticeQuizClient } from "@/components/PracticeQuizClient";
-import { getPublicPracticeQuizByIdAsync } from "@/modules/learning/service";
+import {
+  getPublicPracticeQuizByIdAsync,
+  listPublicPracticeQuizzesAsync,
+} from "@/modules/learning/service";
 
 export const revalidate = 60;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  const quizzes = await listPublicPracticeQuizzesAsync();
+  return quizzes.map((quiz) => ({ slug: quiz.slug }));
+}
 
 export default async function PracticeQuizDetailPage({
   params,

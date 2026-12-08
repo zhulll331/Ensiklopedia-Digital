@@ -56,6 +56,16 @@ export const inviteTeacherSchema = z
       .array(z.string().uuid("ID sekolah tidak valid."))
       .max(10, "Maksimal 10 sekolah awal per guru.")
       .default([]),
+    initial_password: z
+      .string()
+      .optional()
+      .transform((val) => {
+        const trimmed = val ?? "";
+        return trimmed.length === 0 ? undefined : trimmed;
+      })
+      .refine((val) => !val || (val.length >= 8 && val.length <= 128), {
+        message: "Kata sandi awal harus antara 8 hingga 128 karakter.",
+      }),
   })
   .strict();
 

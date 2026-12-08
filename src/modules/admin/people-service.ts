@@ -553,6 +553,7 @@ export async function inviteTeacherAsync(
     email: string;
     display_name: string;
     school_ids: string[];
+    initial_password?: string;
     requestId: string;
   }
 ) {
@@ -562,18 +563,13 @@ export async function inviteTeacherAsync(
 
   let targetUserId = "";
   let inviteSent = false;
+  let initialPasswordSet = false;
+  const targetStatus: "invited" | "active" = input.initial_password
+    ? "active"
+    : "invited";
 
-  const { data: inviteData, error: inviteErr } =
-    await admin.auth.admin.inviteUserByEmail(input.email, {
-      redirectTo,
-      data: { display_name: input.display_name },
-    });
-
-  if (!inviteErr && inviteData?.user?.id) {
-    targetUserId = inviteData.user.id;
-    inviteSent = true;
-  } else {
-    for (let page = 1; page <= 10 && !targetUserId; page += 1) {
+  const findExistingAuthUserId = async (): Promise<string> => {
+    for (let page = 1; page <= 10; page += 1) {
       const { data: listData, error: listErr } =
         await admin.auth.admin.listUsers({
           page,
@@ -584,26 +580,104 @@ export async function inviteTeacherAsync(
         (u) => (u.email ?? "").toLowerCase() === input.email
       );
       if (found) {
-        targetUserId = found.id;
-        break;
+        return found.id;
       }
       if (!listData?.users || listData.users.length < 100) break;
     }
+    return "";
+  };
 
-    if (!targetUserId) {
-      logServerEvent({
-        request_id: input.requestId,
-        route: "/api/v1/admin/teachers",
-        action: "invite_teacher",
-        outcome: "error",
-        status: 503,
-        metadata: { reason: inviteErr?.message ?? "auth_invite_failed" },
+  if (input.initial_password) {
+    const { data: createdData, error: createErr } =
+      await admin.auth.admin.createUser({
+        email: input.email,
+        password: input.initial_password,
+        email_confirm: true,
+        user_metadata: { display_name: input.display_name },
       });
-      throw new DomainError(
-        503,
-        "TEMPORARILY_UNAVAILABLE",
-        `Gagal mengirim undangan Supabase Auth: ${inviteErr?.message ?? "periksa konfigurasi SMTP"}`
+
+    if (!createErr && createdData?.user?.id) {
+      targetUserId = createdData.user.id;
+      initialPasswordSet = true;
+    } else {
+      targetUserId = await findExistingAuthUserId();
+      if (!targetUserId) {
+        logServerEvent({
+          request_id: input.requestId,
+          route: "/api/v1/admin/teachers",
+          action: "invite_teacher_direct_password",
+          outcome: "error",
+          status: 503,
+          metadata: { reason: createErr?.message ?? "auth_create_failed" },
+        });
+        throw new DomainError(
+          503,
+          "TEMPORARILY_UNAVAILABLE",
+          `Gagal membuat akun guru di Supabase Auth: ${createErr?.message ?? "periksa konfigurasi layanan Auth"}`
+        );
+      }
+
+      const { data: existingProfile } = await admin
+        .schema("app")
+        .from("profiles")
+        .select("role")
+        .eq("user_id", targetUserId)
+        .maybeSingle();
+
+      if (existingProfile && existingProfile.role !== "teacher") {
+        throw new DomainError(
+          403,
+          "ACTION_NOT_ALLOWED",
+          "Email ini milik akun administrator dan tidak dapat diubah lewat manajemen guru."
+        );
+      }
+
+      const { error: updateErr } = await admin.auth.admin.updateUserById(
+        targetUserId,
+        {
+          password: input.initial_password,
+          email_confirm: true,
+          user_metadata: { display_name: input.display_name },
+        }
       );
+
+      if (updateErr) {
+        throw new DomainError(
+          503,
+          "TEMPORARILY_UNAVAILABLE",
+          `Gagal menyetel kata sandi awal akun guru: ${updateErr.message}`
+        );
+      }
+      initialPasswordSet = true;
+    }
+  } else {
+    const { data: inviteData, error: inviteErr } =
+      await admin.auth.admin.inviteUserByEmail(input.email, {
+        redirectTo,
+        data: { display_name: input.display_name },
+      });
+
+    if (!inviteErr && inviteData?.user?.id) {
+      targetUserId = inviteData.user.id;
+      inviteSent = true;
+    } else {
+      targetUserId = await findExistingAuthUserId();
+
+      if (!targetUserId) {
+        logServerEvent({
+          request_id: input.requestId,
+          route: "/api/v1/admin/teachers",
+          action: "invite_teacher",
+          outcome: "error",
+          status: 503,
+          metadata: { reason: inviteErr?.message ?? "auth_invite_failed" },
+        });
+        throw new DomainError(
+          503,
+          "TEMPORARILY_UNAVAILABLE",
+          `Gagal mengirim undangan Supabase Auth: ${inviteErr?.message ?? "periksa konfigurasi SMTP"}`
+        );
+      }
     }
   }
 
@@ -613,7 +687,7 @@ export async function inviteTeacherAsync(
       p_actor_id: actorId,
       p_user_id: targetUserId,
       p_display_name: input.display_name,
-      p_status: "invited",
+      p_status: targetStatus,
       p_school_ids: input.school_ids,
       p_request_id: input.requestId,
     });
@@ -626,6 +700,7 @@ export async function inviteTeacherAsync(
   return {
     profile: data,
     invite_sent: inviteSent,
+    initial_password_set: initialPasswordSet,
   };
 }
 

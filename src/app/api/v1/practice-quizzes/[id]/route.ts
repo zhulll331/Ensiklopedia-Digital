@@ -11,5 +11,5 @@ export async function GET(
   if (!quiz) {
     return apiError(404, "RESOURCE_NOT_FOUND", "Kuis latihan tidak ditemukan.");
   }
-  return apiOk(quiz);
+  return apiOk(quiz, { publicCache: true });
 }

@@ -1,7 +1,15 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { apiError, apiOk } from "@/lib/server/http";
-import { getAuthenticatedTeacherId } from "@/modules/learning/auth";
+import {
+  consumeRateLimit,
+  getClientIpDigest,
+  RATE_LIMIT_POLICIES,
+} from "@/lib/server/rate-limit";
+import {
+  getAuthenticatedTeacherId,
+  verifyOriginAndCsrf,
+} from "@/modules/learning/auth";
 import { mapLearningError } from "@/modules/learning/route-helper";
 import { getTeacherAssignmentResultsAsync } from "@/modules/learning/service";
 
@@ -21,7 +29,23 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await verifyOriginAndCsrf(request);
     const teacherId = await getAuthenticatedTeacherId();
+    const ipDigest = getClientIpDigest(request);
+    const rl = consumeRateLimit(
+      `teacher_search:${teacherId}:${ipDigest}`,
+      RATE_LIMIT_POLICIES.teacher_search.limit,
+      RATE_LIMIT_POLICIES.teacher_search.windowSeconds
+    );
+    if (!rl.allowed) {
+      return apiError(
+        429,
+        "RATE_LIMITED",
+        "Terlalu banyak permintaan pembaruan rekap. Tunggu beberapa detik.",
+        { noStore: true, retryAfterSeconds: rl.retryAfterSeconds }
+      );
+    }
+
     const { id } = await context.params;
     const body = await request.json().catch(() => ({}));
     const parsed = searchResultsSchema.safeParse(body);

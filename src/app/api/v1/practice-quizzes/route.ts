@@ -8,5 +8,5 @@ export async function GET(request: NextRequest) {
     return apiError(400, "INVALID_REQUEST", "Parameter grade harus 3 atau 4.");
   }
   const grade = gradeParam === "3" ? 3 : gradeParam === "4" ? 4 : undefined;
-  return apiOk({ items: await listPublicPracticeQuizzesAsync(grade) });
+  return apiOk({ items: await listPublicPracticeQuizzesAsync(grade) }, { publicCache: true });
 }

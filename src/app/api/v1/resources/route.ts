@@ -17,5 +17,5 @@ export async function GET(request: NextRequest) {
     grade: grade === 3 || grade === 4 ? grade : undefined,
   });
 
-  return apiOk({ items });
+  return apiOk({ items }, { publicCache: true });
 }

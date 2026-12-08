@@ -5,6 +5,7 @@ import {
   getClientIpDigest,
   RATE_LIMIT_POLICIES,
 } from "@/lib/server/rate-limit";
+import { verifySameOriginIfPresent } from "@/modules/learning/auth";
 import { joinResolveSchema } from "@/modules/learning/quiz";
 import { DomainError } from "@/modules/learning/errors";
 import { mapLearningError } from "@/modules/learning/route-helper";
@@ -13,6 +14,7 @@ import { resolveGuestJoinAsync } from "@/modules/learning/service";
 export async function POST(request: NextRequest) {
   const ipDigest = getClientIpDigest(request);
   try {
+    verifySameOriginIfPresent(request);
     const body = await request.json().catch(() => null);
     const parsed = joinResolveSchema.safeParse(body);
     if (!parsed.success) {

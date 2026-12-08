@@ -8,19 +8,47 @@ import {
 } from "@/lib/node-network";
 import { getServerEnv } from "./env";
 
+const globalClientCacheKey = Symbol.for("edmb.supabaseClients.v1");
+
+function buildStatelessClient(url: string, key: string) {
+  ensurePreferredIpv4NetworkConfig();
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: resilientSupabaseFetch },
+  });
+}
+
+type StatelessSupabaseClient = ReturnType<typeof buildStatelessClient>;
+
+function getClientCache(): Map<string, StatelessSupabaseClient> {
+  const g = globalThis as Record<symbol, Map<string, StatelessSupabaseClient> | undefined>;
+  if (!g[globalClientCacheKey]) {
+    g[globalClientCacheKey] = new Map();
+  }
+  return g[globalClientCacheKey];
+}
+
 /**
  * Client publik read-only untuk konten terbitan (tidak membawa session dewasa).
+ * Di-cache per pasangan URL+key agar tahan ribuan request serentak tanpa membuat ulang pool HTTP.
  */
 export function createPublicSupabaseClient() {
   const env = getServerEnv();
   if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
     return null;
   }
-  ensurePreferredIpv4NetworkConfig();
-  return createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: resilientSupabaseFetch },
-  });
+  const cacheKey = `public::${env.SUPABASE_URL}::${env.SUPABASE_PUBLISHABLE_KEY}`;
+  const cache = getClientCache();
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+  const client = buildStatelessClient(
+    env.SUPABASE_URL,
+    env.SUPABASE_PUBLISHABLE_KEY
+  );
+  cache.set(cacheKey, client);
+  return client;
 }
 
 /**
@@ -62,9 +90,13 @@ export function createAdminSecretSupabaseClient() {
   if (!env.SUPABASE_URL || !env.SUPABASE_ADMIN_SECRET) {
     return null;
   }
-  ensurePreferredIpv4NetworkConfig();
-  return createClient(env.SUPABASE_URL, env.SUPABASE_ADMIN_SECRET, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: resilientSupabaseFetch },
-  });
+  const cacheKey = `admin::${env.SUPABASE_URL}::${env.SUPABASE_ADMIN_SECRET}`;
+  const cache = getClientCache();
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+  const client = buildStatelessClient(env.SUPABASE_URL, env.SUPABASE_ADMIN_SECRET);
+  cache.set(cacheKey, client);
+  return client;
 }

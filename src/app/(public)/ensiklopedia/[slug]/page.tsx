@@ -13,6 +13,12 @@ import {
 import { LocalBookmarkButton } from "@/components/LocalBookmarkButton";
 
 export const revalidate = 60;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  const chapters = await listPublishedChaptersAsync();
+  return chapters.map((chapter) => ({ slug: chapter.slug }));
+}
 
 export default async function ChapterReaderPage({
   params,

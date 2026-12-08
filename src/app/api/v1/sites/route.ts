@@ -19,5 +19,5 @@ export async function GET(request: NextRequest) {
     q,
   });
 
-  return apiOk({ items });
+  return apiOk({ items }, { publicCache: true });
 }

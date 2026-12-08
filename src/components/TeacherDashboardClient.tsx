@@ -17,6 +17,7 @@ import { SkeletonTeacherPortal } from "./Skeletons";
 
 export interface TeacherDashboardClientProps {
   authMode?: "supabase" | "local_demo";
+  onboardingSchools?: SchoolOption[];
 }
 
 function validateTeacherEmail(value: string): string {
@@ -140,6 +141,7 @@ function formatJakartaTime(iso: string | null): string {
 
 export function TeacherDashboardClient({
   authMode = "local_demo",
+  onboardingSchools = [],
 }: TeacherDashboardClientProps) {
   const tableCaptionId = useId();
   const revokeDialogTitleId = useId();
@@ -173,6 +175,7 @@ export function TeacherDashboardClient({
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const csrfTokenRef = useRef<string>("");
+  const inFlightResultsRef = useRef(false);
 
   const ensureCsrfToken = useCallback(async (forceRefresh = false) => {
     if (!forceRefresh && csrfTokenRef.current) {
@@ -220,8 +223,23 @@ export function TeacherDashboardClient({
   const [loginSubmitError, setLoginSubmitError] = useState("");
   const [liveErrorAnnouncement, setLiveErrorAnnouncement] = useState("");
   const [isSubmittingLogin, setIsSubmittingLogin] = useState(false);
+  const [unauthTab, setUnauthTab] = useState<"login" | "register">("login");
+  const [regName, setRegName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regConfirmPwd, setRegConfirmPwd] = useState("");
+  const [showRegPwd, setShowRegPwd] = useState(false);
+  const [regSchoolChoice, setRegSchoolChoice] = useState<string>(
+    onboardingSchools[0]?.id ?? "__new__"
+  );
+  const [regNewSchoolName, setRegNewSchoolName] = useState("");
+  const [regNewSchoolDistrict, setRegNewSchoolDistrict] = useState("Kabupaten Banyuwangi");
+  const [regSubmitError, setRegSubmitError] = useState("");
+  const [regSuccessMsg, setRegSuccessMsg] = useState("");
+  const [isSubmittingRegister, setIsSubmittingRegister] = useState(false);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [schools, setSchools] = useState<SchoolOption[]>([]);
+  const [selectedSchoolId, setSelectedSchoolId] = useState("");
   const [quizzes, setQuizzes] = useState<QuizOption[]>([]);
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>("");
@@ -306,6 +324,7 @@ export function TeacherDashboardClient({
 
       setClasses(clsList);
       setSchools(schList);
+      setSelectedSchoolId((prev) => prev || schList[0]?.id || "");
       setQuizzes(quizList);
       setAssignments(asgList);
       setNewAsgClassId((prev) => prev || clsList[0]?.id || "");
@@ -318,16 +337,12 @@ export function TeacherDashboardClient({
 
   const loadResults = useCallback(
     async (assignmentId: string, q: string, stateFilter: string) => {
-      if (!assignmentId) return;
+      if (!assignmentId || inFlightResultsRef.current) return;
+      inFlightResultsRef.current = true;
       try {
-        const res = await fetch(
+        const res = await postTeacherWithCsrf(
           `/api/v1/teacher/assignments/${assignmentId}/results/search`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ q: q || undefined, state: stateFilter }),
-            cache: "no-store",
-          }
+          { q: q || undefined, state: stateFilter }
         );
         if (!res.ok) return;
         const json = await res.json();
@@ -341,9 +356,11 @@ export function TeacherDashboardClient({
         );
       } catch {
         // Biarkan polling berikutnya mencoba lagi
+      } finally {
+        inFlightResultsRef.current = false;
       }
     },
-    []
+    [postTeacherWithCsrf]
   );
 
   useEffect(() => {
@@ -394,7 +411,16 @@ export function TeacherDashboardClient({
     }
     void syncResults();
 
-    // Polling ~15 detik saat tab aktif (03_ARSITEKTUR §6)
+    const selectedState = assignments.find(
+      (item) => item.id === selectedAssignmentId
+    )?.state;
+    if (selectedState !== "open") {
+      return () => {
+        active = false;
+      };
+    }
+
+    // Polling ~15 detik hanya saat tugas berstatus terbuka dan tab aktif (03_ARSITEKTUR §6)
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") {
         void loadResults(selectedAssignmentId, nameQuery, statusFilter);
@@ -405,7 +431,7 @@ export function TeacherDashboardClient({
       active = false;
       clearInterval(timer);
     };
-  }, [authState, selectedAssignmentId, nameQuery, statusFilter, loadResults]);
+  }, [authState, assignments, selectedAssignmentId, nameQuery, statusFilter, loadResults]);
 
   async function handleSupabaseLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -430,13 +456,9 @@ export function TeacherDashboardClient({
 
     setIsSubmittingLogin(true);
     try {
-      const res = await fetch("/api/v1/auth/teacher-login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: loginEmail.trim(),
-          password: loginPassword,
-        }),
+      const res = await postTeacherWithCsrf("/api/v1/auth/teacher-login", {
+        email: loginEmail.trim(),
+        password: loginPassword,
       });
       if (res.ok) {
         setLoginPassword("");
@@ -452,6 +474,80 @@ export function TeacherDashboardClient({
       setLoginSubmitError("Gagal menghubungi layanan autentikasi. Coba lagi.");
     } finally {
       setIsSubmittingLogin(false);
+    }
+  }
+
+  async function handleSupabaseRegister(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setRegSubmitError("");
+    setRegSuccessMsg("");
+
+    const trimmedName = regName.trim();
+    if (trimmedName.length < 2 || trimmedName.length > 80) {
+      setRegSubmitError("Nama lengkap guru harus 2 hingga 80 karakter.");
+      return;
+    }
+    const emailErr = validateTeacherEmail(regEmail);
+    if (emailErr) {
+      setRegSubmitError(emailErr);
+      return;
+    }
+    const pwdErr = validateNewTeacherPassword(regPassword);
+    if (pwdErr) {
+      setRegSubmitError(pwdErr);
+      return;
+    }
+    const confirmErr = validateConfirmTeacherPassword(regPassword, regConfirmPwd);
+    if (confirmErr) {
+      setRegSubmitError(confirmErr);
+      return;
+    }
+
+    const useNewSchool =
+      onboardingSchools.length === 0 || regSchoolChoice === "__new__";
+    if (useNewSchool && regNewSchoolName.trim().length < 2) {
+      setRegSubmitError("Masukkan nama sekolah Anda (minimal 2 karakter).");
+      return;
+    }
+
+    setIsSubmittingRegister(true);
+    try {
+      const res = await postTeacherWithCsrf("/api/v1/auth/teacher-register", {
+        display_name: trimmedName,
+        email: regEmail.trim().toLowerCase(),
+        password: regPassword,
+        ...(useNewSchool
+          ? {
+              new_school_name: regNewSchoolName.trim(),
+              new_school_district: regNewSchoolDistrict.trim() || undefined,
+            }
+          : { school_id: regSchoolChoice }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setRegSubmitError(
+          json?.error?.message ?? "Pendaftaran akun guru belum berhasil."
+        );
+        return;
+      }
+
+      if (json?.data?.signed_in) {
+        setRegPassword("");
+        setRegConfirmPwd("");
+        await loadWorkspace();
+      } else {
+        setLoginEmail(regEmail.trim().toLowerCase());
+        setRegPassword("");
+        setRegConfirmPwd("");
+        setRegSuccessMsg(
+          "Akun guru berhasil dibuat! Silakan masuk pada tab Masuk Guru."
+        );
+        setUnauthTab("login");
+      }
+    } catch {
+      setRegSubmitError("Terjadi gangguan jaringan saat mendaftar akun guru.");
+    } finally {
+      setIsSubmittingRegister(false);
     }
   }
 
@@ -657,7 +753,7 @@ export function TeacherDashboardClient({
 
   async function handleCreateClass(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const schoolId = schools[0]?.id;
+    const schoolId = selectedSchoolId || schools[0]?.id;
     if (!schoolId || !classLabel.trim()) return;
 
     const res = await postTeacherWithCsrf("/api/v1/teacher/classes", {
@@ -803,21 +899,73 @@ export function TeacherDashboardClient({
       return (
         <>
           <section className="space-y-5 rounded-2xl border border-[#d6cec1] bg-[#faf6ee] p-6">
-          <div className="space-y-2">
-            <h2 id={loginHeadingId} className="text-lg font-bold text-[#1f2a24]">
-              Masuk sebagai Guru
-            </h2>
-            <p className="max-w-[65ch] text-sm text-[#3a4640]">
-              Untuk melindungi privasi nama dan nilai siswa, masuk menggunakan akun
-              guru terdaftar untuk mengelola kelas dan rekap tugas milik Anda.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <h2 id={loginHeadingId} className="text-lg font-bold text-[#1f2a24]">
+                {unauthTab === "login"
+                  ? "Masuk sebagai Guru"
+                  : "Daftar Akun Guru Mandiri"}
+              </h2>
+              <p className="max-w-[65ch] text-sm text-[#3a4640]">
+                {unauthTab === "login"
+                  ? "Untuk melindungi privasi nama dan nilai siswa, masuk menggunakan akun guru terdaftar untuk mengelola kelas dan rekap tugas milik Anda."
+                  : "Belum punya akun guru? Buat akun guru aktif seketika untuk mengelola kelas dan kode tugas kuis EDMB."}
+              </p>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Mode akses portal guru"
+              className="inline-flex rounded-full border border-[#d6cec1] bg-white p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={unauthTab === "login"}
+                onClick={() => {
+                  setUnauthTab("login");
+                  setRegSubmitError("");
+                }}
+                className={`min-h-10 rounded-full px-4 text-xs font-bold transition ${
+                  unauthTab === "login"
+                    ? "bg-[#1f4d38] text-white"
+                    : "text-[#3a4640] hover:bg-[#faf6ee]"
+                }`}
+              >
+                Masuk Guru
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={unauthTab === "register"}
+                onClick={() => {
+                  setUnauthTab("register");
+                  setLoginSubmitError("");
+                }}
+                className={`min-h-10 rounded-full px-4 text-xs font-bold transition ${
+                  unauthTab === "register"
+                    ? "bg-[#1f4d38] text-white"
+                    : "text-[#3a4640] hover:bg-[#faf6ee]"
+                }`}
+              >
+                Daftar Akun Guru
+              </button>
+            </div>
           </div>
 
           <div aria-live="polite" className="sr-only">
             {liveErrorAnnouncement}
           </div>
 
-          {loginSubmitError ? (
+          {unauthTab === "login" && regSuccessMsg ? (
+            <p
+              role="status"
+              className="max-w-md rounded-xl border border-[#2f6b4f] bg-[#f0f6f0] px-4 py-3 text-sm font-semibold text-[#1f4d38]"
+            >
+              {regSuccessMsg}
+            </p>
+          ) : null}
+
+          {unauthTab === "login" && loginSubmitError ? (
             <p
               role="alert"
               className="max-w-md rounded-xl border border-[#b42318] bg-[#fef3f2] px-4 py-3 text-sm font-semibold text-[#b42318]"
@@ -826,6 +974,167 @@ export function TeacherDashboardClient({
             </p>
           ) : null}
 
+          {unauthTab === "register" ? (
+            <form
+              onSubmit={(e) => void handleSupabaseRegister(e)}
+              noValidate
+              className="max-w-md space-y-4"
+            >
+              {regSubmitError ? (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-[#b42318] bg-[#fef3f2] px-4 py-3 text-sm font-semibold text-[#b42318]"
+                >
+                  {regSubmitError}
+                </p>
+              ) : null}
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={`${emailInputId}-reg-name`} className="text-sm font-bold text-[#1f2a24]">
+                  Nama Lengkap Guru <span aria-hidden="true">*</span>
+                </label>
+                <input
+                  id={`${emailInputId}-reg-name`}
+                  name="display_name"
+                  type="text"
+                  required
+                  maxLength={80}
+                  value={regName}
+                  onChange={(e) => setRegName(e.target.value)}
+                  placeholder="Mis. Ibu Sari, S.Pd."
+                  className="min-h-12 w-full rounded-xl border border-[#b8b0a2] bg-white px-3.5 py-2.5 text-base text-[#1f2a24]"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={`${emailInputId}-reg-email`} className="text-sm font-bold text-[#1f2a24]">
+                  Email Guru <span aria-hidden="true">*</span>
+                </label>
+                <input
+                  id={`${emailInputId}-reg-email`}
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  value={regEmail}
+                  onChange={(e) => setRegEmail(e.target.value)}
+                  placeholder="guru@sekolah.sch.id"
+                  className="min-h-12 w-full rounded-xl border border-[#b8b0a2] bg-white px-3.5 py-2.5 text-base text-[#1f2a24]"
+                />
+              </div>
+
+              {onboardingSchools.length > 0 ? (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor={`${emailInputId}-reg-school`} className="text-sm font-bold text-[#1f2a24]">
+                    Sekolah <span aria-hidden="true">*</span>
+                  </label>
+                  <select
+                    id={`${emailInputId}-reg-school`}
+                    value={regSchoolChoice}
+                    onChange={(e) => setRegSchoolChoice(e.target.value)}
+                    className="min-h-12 w-full rounded-xl border border-[#b8b0a2] bg-white px-3.5 py-2.5 text-base text-[#1f2a24]"
+                  >
+                    {onboardingSchools.map((sc) => (
+                      <option key={sc.id} value={sc.id}>
+                        {sc.name} ({sc.district_label})
+                      </option>
+                    ))}
+                    <option value="__new__">+ Daftarkan Sekolah Lain</option>
+                  </select>
+                </div>
+              ) : null}
+
+              {onboardingSchools.length === 0 || regSchoolChoice === "__new__" ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor={`${emailInputId}-reg-new-school`} className="text-sm font-bold text-[#1f2a24]">
+                      Nama Sekolah <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id={`${emailInputId}-reg-new-school`}
+                      type="text"
+                      required
+                      maxLength={120}
+                      value={regNewSchoolName}
+                      onChange={(e) => setRegNewSchoolName(e.target.value)}
+                      placeholder="SDN 1 Gambiran"
+                      className="min-h-12 w-full rounded-xl border border-[#b8b0a2] bg-white px-3.5 py-2.5 text-sm text-[#1f2a24]"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor={`${emailInputId}-reg-new-district`} className="text-sm font-bold text-[#1f2a24]">
+                      Kecamatan
+                    </label>
+                    <input
+                      id={`${emailInputId}-reg-new-district`}
+                      type="text"
+                      maxLength={80}
+                      value={regNewSchoolDistrict}
+                      onChange={(e) => setRegNewSchoolDistrict(e.target.value)}
+                      placeholder="Kec. Gambiran"
+                      className="min-h-12 w-full rounded-xl border border-[#b8b0a2] bg-white px-3.5 py-2.5 text-sm text-[#1f2a24]"
+                    />
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={`${emailInputId}-reg-pwd`} className="text-sm font-bold text-[#1f2a24]">
+                  Kata Sandi Baru (min. 8 karakter) <span aria-hidden="true">*</span>
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    id={`${emailInputId}-reg-pwd`}
+                    type={showRegPwd ? "text" : "password"}
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={128}
+                    required
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    className="min-h-12 w-full rounded-xl border border-[#b8b0a2] bg-white py-2.5 pe-14 ps-3.5 text-base text-[#1f2a24]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegPwd((prev) => !prev)}
+                    aria-pressed={showRegPwd}
+                    aria-label={showRegPwd ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                    className="absolute end-0.5 inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg text-[#3a4640] hover:bg-[#efe9de]"
+                  >
+                    {showRegPwd ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={`${emailInputId}-reg-confirm`} className="text-sm font-bold text-[#1f2a24]">
+                  Ulangi Kata Sandi <span aria-hidden="true">*</span>
+                </label>
+                <input
+                  id={`${emailInputId}-reg-confirm`}
+                  type={showRegPwd ? "text" : "password"}
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  required
+                  value={regConfirmPwd}
+                  onChange={(e) => setRegConfirmPwd(e.target.value)}
+                  className="min-h-12 w-full rounded-xl border border-[#b8b0a2] bg-white px-3.5 py-2.5 text-base text-[#1f2a24]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmittingRegister}
+                className="btn-primary min-h-12 disabled:opacity-60"
+              >
+                {isSubmittingRegister ? "Mendaftarkan Akun..." : "Daftar & Masuk sebagai Guru"}
+              </button>
+            </form>
+          ) : (
           <form
             method="POST"
             action="/api/v1/auth/teacher-login"
@@ -965,6 +1274,7 @@ export function TeacherDashboardClient({
               </button>
             </div>
           </form>
+          )}
         </section>
 
         <dialog
@@ -1194,6 +1504,25 @@ export function TeacherDashboardClient({
           </ul>
 
           <form onSubmit={handleCreateClass} className="flex flex-wrap items-end gap-2 pt-2">
+            {schools.length > 1 ? (
+              <div className="min-w-44 space-y-1">
+                <label htmlFor="cls-school" className="block text-xs font-bold">
+                  Sekolah
+                </label>
+                <select
+                  id="cls-school"
+                  value={selectedSchoolId}
+                  onChange={(e) => setSelectedSchoolId(e.target.value)}
+                  className="min-h-11 w-full rounded-[10px] border border-[#8b8378] bg-white px-3 text-sm"
+                >
+                  {schools.map((sc) => (
+                    <option key={sc.id} value={sc.id}>
+                      {sc.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             <div className="min-w-28 flex-1 space-y-1">
               <label htmlFor="cls-label" className="block text-xs font-bold">
                 Label Kelas

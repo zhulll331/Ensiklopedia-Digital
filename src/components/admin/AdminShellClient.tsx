@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -19,6 +19,7 @@ import {
   Wrench,
 } from "@/components/icons";
 import { EdmbLogo } from "@/components/EdmbLogo";
+import { SkeletonAdminModule } from "@/components/Skeletons";
 import { AdminBreadcrumbs } from "./AdminBreadcrumbs";
 import { AdminSignOutButton } from "./AdminSignOutButton";
 
@@ -103,17 +104,54 @@ export function AdminShellClient({
   const menuId = `admin-nav-${rawMenuId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const menuRef = useRef<HTMLDivElement>(null);
   const prefetchedRef = useRef<Set<string>>(new Set());
+  const pendingTickRef = useRef(0);
   const [fallbackOpen, setFallbackOpen] = useState(false);
   const [pendingNav, setPendingNav] = useState<{
     href: string;
     fromPathname: string;
+    tick: number;
   } | null>(null);
+
+  const isPendingNav =
+    pendingNav !== null &&
+    pendingNav.fromPathname === pathname &&
+    pendingNav.href !== pathname;
 
   function handleIntentPrefetch(href: string) {
     if (prefetchedRef.current.has(href)) return;
     prefetchedRef.current.add(href);
     router.prefetch(href);
   }
+
+  useEffect(() => {
+    if (!isPendingNav) return;
+    const timer = window.setTimeout(() => {
+      setPendingNav(null);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [isPendingNav, pendingNav]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 64rem)");
+    if (!mq.matches) return;
+
+    const prefetchRoutes = () => {
+      for (const item of ACTIVE_NAV_ITEMS) {
+        if (item.href !== pathname && !prefetchedRef.current.has(item.href)) {
+          prefetchedRef.current.add(item.href);
+          router.prefetch(item.href);
+        }
+      }
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(prefetchRoutes, { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+
+    const timer = window.setTimeout(prefetchRoutes, 700);
+    return () => window.clearTimeout(timer);
+  }, [pathname, router]);
 
   useEffect(() => {
     const menuEl = menuRef.current;
@@ -231,10 +269,7 @@ export function AdminShellClient({
                       ? pathname === item.href
                       : pathname === item.href ||
                         pathname.startsWith(`${item.href}/`);
-                    const isPending =
-                      pendingNav !== null &&
-                      pendingNav.fromPathname === pathname &&
-                      pendingNav.href === item.href;
+                    const isPending = isPendingNav && pendingNav.href === item.href;
                     const Icon = item.icon;
                     return (
                       <li key={item.href}>
@@ -243,11 +278,21 @@ export function AdminShellClient({
                           prefetch={false}
                           onMouseEnter={() => handleIntentPrefetch(item.href)}
                           onFocus={() => handleIntentPrefetch(item.href)}
-                          onClick={() => {
-                            if (item.href !== pathname) {
+                          onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+                            if (
+                              !e.defaultPrevented &&
+                              !e.metaKey &&
+                              !e.ctrlKey &&
+                              !e.shiftKey &&
+                              !e.altKey &&
+                              e.button === 0 &&
+                              item.href !== pathname
+                            ) {
+                              pendingTickRef.current += 1;
                               setPendingNav({
                                 href: item.href,
                                 fromPathname: pathname,
+                                tick: pendingTickRef.current,
                               });
                             }
                             closeNarrowMenu();
@@ -281,8 +326,30 @@ export function AdminShellClient({
 
         {/* Konten Utama + Breadcrumb */}
         <div className="min-w-0 space-y-4 lg:col-span-9">
+          <div role="status" className="visually-hidden">
+            {isPendingNav
+              ? `Memuat modul admin...${"\u00A0".repeat(pendingNav.tick % 2)}`
+              : ""}
+          </div>
           <AdminBreadcrumbs />
-          {children}
+          {isPendingNav ? (
+            <SkeletonAdminModule
+              variant={
+                pendingNav.href === "/admin"
+                  ? "overview"
+                  : pendingNav.href === "/admin/pengaturan" ||
+                      pendingNav.href === "/admin/pemeliharaan"
+                    ? "settings"
+                    : "table"
+              }
+              label={`Memuat ${
+                ACTIVE_NAV_ITEMS.find((i) => i.href === pendingNav.href)?.label ??
+                "modul admin"
+              }`}
+            />
+          ) : (
+            children
+          )}
         </div>
       </div>
     </div>

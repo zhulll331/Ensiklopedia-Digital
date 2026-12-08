@@ -71,10 +71,13 @@ export function AdminTeachersClient({
   const inviteNameRef = useRef<HTMLInputElement>(null);
   const [invEmail, setInvEmail] = useState("");
   const [invName, setInvName] = useState("");
+  const [invInitialPassword, setInvInitialPassword] = useState("");
+  const [showInvPassword, setShowInvPassword] = useState(false);
   const [invSchoolIds, setInvSchoolIds] = useState<string[]>([]);
   const [invErrors, setInvErrors] = useState<{
     email?: string;
     name?: string;
+    initial_password?: string;
   }>({});
   const [invSubmitErr, setInvSubmitErr] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
@@ -148,6 +151,8 @@ export function AdminTeachersClient({
   function openInviteDialog() {
     setInvEmail("");
     setInvName("");
+    setInvInitialPassword("");
+    setShowInvPassword(false);
     setInvSchoolIds(activeSchools[0] ? [activeSchools[0].id] : []);
     setInvErrors({});
     setInvSubmitErr(null);
@@ -163,8 +168,14 @@ export function AdminTeachersClient({
 
     const emailErr = validateEmail(invEmail);
     const nameErr = validateDisplayName(invName);
-    if (emailErr || nameErr) {
-      setInvErrors({ email: emailErr, name: nameErr });
+    const pwdErr =
+      invInitialPassword.length > 0 && invInitialPassword.length < 8
+        ? "Kata sandi awal minimal 8 karakter (atau kosongkan untuk undangan email)."
+        : invInitialPassword.length > 128
+          ? "Kata sandi awal maksimal 128 karakter."
+          : undefined;
+    if (emailErr || nameErr || pwdErr) {
+      setInvErrors({ email: emailErr, name: nameErr, initial_password: pwdErr });
       if (emailErr) inviteEmailRef.current?.focus();
       else if (nameErr) inviteNameRef.current?.focus();
       return;
@@ -183,6 +194,7 @@ export function AdminTeachersClient({
           email: invEmail.trim().toLowerCase(),
           display_name: invName.trim(),
           school_ids: invSchoolIds,
+          ...(invInitialPassword ? { initial_password: invInitialPassword } : {}),
         }),
       });
       const json = await res.json().catch(() => null);
@@ -194,11 +206,14 @@ export function AdminTeachersClient({
       }
 
       const inviteSent = Boolean(json?.data?.invite_sent);
+      const initialPasswordSet = Boolean(json?.data?.initial_password_set);
       inviteDialogRef.current?.close();
       setPageMessage(
-        inviteSent
-          ? `Undangan guru untuk ${invName.trim()} dikirim ke email (redirect ke /auth/callback?next=/auth/aktivasi).`
-          : `Profil guru ${invName.trim()} terdaftar/diperbarui tanpa mengirim ulang email.`
+        initialPasswordSet
+          ? `Akun guru ${invName.trim()} dibuat berstatus AKTIF dengan kata sandi awal dan langsung siap masuk di /guru.`
+          : inviteSent
+            ? `Undangan guru untuk ${invName.trim()} dikirim ke email (redirect ke /auth/callback?next=/auth/aktivasi).`
+            : `Profil guru ${invName.trim()} terdaftar/diperbarui tanpa mengirim ulang email.`
       );
       router.refresh();
     } catch {
@@ -1057,6 +1072,61 @@ export function AdminTeachersClient({
             ) : null}
           </div>
 
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor={`${baseId}-inv-pwd`}
+              className="text-xs font-bold text-[#1f2a24]"
+            >
+              Kata Sandi Awal (Opsional — Langsung Aktif)
+            </label>
+            <span
+              id={`${baseId}-inv-pwd-hint`}
+              className="text-[11px] text-[#5b6760]"
+            >
+              Isi minimal 8 karakter jika ingin guru langsung bisa masuk tanpa menunggu email undangan. Kosongkan untuk mengirim tautan undangan ke email.
+            </span>
+            <div className="relative flex items-center">
+              <input
+                id={`${baseId}-inv-pwd`}
+                name="initial_password"
+                type={showInvPassword ? "text" : "password"}
+                autoComplete="new-password"
+                maxLength={128}
+                value={invInitialPassword}
+                aria-invalid={invErrors.initial_password ? "true" : "false"}
+                aria-describedby={
+                  invErrors.initial_password
+                    ? `${baseId}-inv-pwd-hint ${baseId}-inv-pwd-err`
+                    : `${baseId}-inv-pwd-hint`
+                }
+                onChange={(e) => {
+                  setInvInitialPassword(e.target.value);
+                  if (invErrors.initial_password) {
+                    setInvErrors((prev) => ({ ...prev, initial_password: undefined }));
+                  }
+                }}
+                className="edmb-field-control w-full rounded-xl border border-[#767676] bg-white py-2 pe-12 ps-3 text-sm text-[#1f2a24]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowInvPassword((prev) => !prev)}
+                aria-pressed={showInvPassword}
+                aria-label={showInvPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                className="absolute end-1 inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-[#3a4640] hover:bg-[#efe9de]"
+              >
+                {showInvPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+              </button>
+            </div>
+            {invErrors.initial_password ? (
+              <p
+                id={`${baseId}-inv-pwd-err`}
+                className="text-xs font-semibold text-[#b42318]"
+              >
+                Kesalahan: {invErrors.initial_password}
+              </p>
+            ) : null}
+          </div>
+
           <fieldset className="space-y-2 rounded-xl border border-[#d6cec1] bg-[#faf6ee] p-3">
             <legend className="px-1 text-xs font-bold text-[#1f2a24]">
               Tautan Sekolah Awal (Aktif)
@@ -1123,7 +1193,11 @@ export function AdminTeachersClient({
               disabled={inviting}
               className="btn-primary min-h-12 text-xs disabled:opacity-55"
             >
-              {inviting ? "Mengirim Undangan..." : "Kirim Undangan Guru"}
+              {inviting
+                ? "Memproses Akun..."
+                : invInitialPassword
+                  ? "Buat Akun Guru Aktif"
+                  : "Kirim Undangan Guru"}
             </button>
           </div>
         </form>
