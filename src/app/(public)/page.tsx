@@ -166,7 +166,7 @@ export default async function HomePage() {
             </div>
 
         {hasStats ? (
-          <div className="grid grid-cols-3 gap-3 lg:col-span-3 lg:grid-cols-1">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-3 lg:grid-cols-1">
             <div className="rounded-2xl bg-[#f0f6f0] p-4">
               <p className="text-2xl font-extrabold text-[#1f4d38]">
                 {stats.chapters_count}

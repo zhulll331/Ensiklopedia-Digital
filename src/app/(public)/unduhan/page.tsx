@@ -22,44 +22,57 @@ export default async function UnduhanPage() {
         </p>
       </header>
 
-      <div className="overflow-x-auto rounded-[24px] border border-[#d6cec1] bg-white p-4 sm:p-6">
-        <table className="w-full border-collapse text-left text-sm">
-          <caption className="pb-3 text-left text-xs font-semibold text-[#5b6760]">
-            Daftar dokumen resmi untuk pembelajaran luring terbatas (belum ada
-            PDF final yang diunggah).
-          </caption>
-          <thead>
-            <tr className="border-b border-[#d6cec1] text-xs font-bold text-[#1f2a24] uppercase">
-              <th scope="col" className="py-3 pr-4">Dokumen</th>
-              <th scope="col" className="py-3 pr-4">Jenis</th>
-              <th scope="col" className="py-3 pr-4">Kelas</th>
-              <th scope="col" className="py-3 pr-4">Versi</th>
-              <th scope="col" className="py-3">Status Berkas</th>
-            </tr>
-          </thead>
-          <tbody>
-            {resources.map((res) => (
-              <tr key={res.id} className="border-b border-[#efeae2]">
-                <td className="py-3.5 pr-4 font-bold text-[#1f2a24]">
-                  {res.title}
-                </td>
-                <td className="py-3.5 pr-4 text-[#3a4640]">
-                  {res.type === "guide" ? "Panduan Guru" : "LKPD"}
-                </td>
-                <td className="py-3.5 pr-4 text-[#3a4640]">
-                  Kelas {res.target_grades.join(" & ")}
-                </td>
-                <td className="py-3.5 pr-4 text-[#3a4640]">
-                  {res.version_label}
-                </td>
-                <td className="py-3.5 text-xs font-semibold text-[#8a5a00]">
-                  {res.file_size_label}
-                </td>
+      <section className="rounded-[24px] border border-[#d6cec1] bg-white p-4 sm:p-6">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-labelledby="unduhan-table-caption"
+          className="table-wrapper"
+        >
+          <table className="responsive-results-table text-left text-sm">
+            <caption
+              id="unduhan-table-caption"
+              className="pb-3 text-left text-xs font-semibold text-[#5b6760]"
+            >
+              Daftar dokumen resmi untuk pembelajaran luring terbatas (belum ada
+              PDF final yang diunggah).
+            </caption>
+            <thead>
+              <tr className="border-b border-[#d6cec1] text-xs font-bold text-[#1f2a24] uppercase">
+                <th scope="col" className="py-3 pr-4">Dokumen</th>
+                <th scope="col" className="py-3 pr-4">Jenis</th>
+                <th scope="col" className="py-3 pr-4">Kelas</th>
+                <th scope="col" className="py-3 pr-4">Versi</th>
+                <th scope="col" className="py-3">Status Berkas</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {resources.map((res) => (
+                <tr key={res.id} className="border-b border-[#efeae2]">
+                  <th scope="row" className="py-3.5 pr-4 font-bold text-[#1f2a24]">
+                    {res.title}
+                  </th>
+                  <td data-label="Jenis" className="py-3.5 pr-4 text-[#3a4640]">
+                    {res.type === "guide" ? "Panduan Guru" : "LKPD"}
+                  </td>
+                  <td data-label="Kelas" className="py-3.5 pr-4 text-[#3a4640]">
+                    Kelas {res.target_grades.join(" & ")}
+                  </td>
+                  <td data-label="Versi" className="py-3.5 pr-4 text-[#3a4640]">
+                    {res.version_label}
+                  </td>
+                  <td
+                    data-label="Status Berkas"
+                    className="py-3.5 text-xs font-semibold text-[#8a5a00]"
+                  >
+                    {res.file_size_label}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

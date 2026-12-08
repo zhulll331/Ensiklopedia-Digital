@@ -1563,14 +1563,14 @@ export function TeacherDashboardClient({
                           <button
                             type="button"
                             onClick={() => void handleAnnotate(row.attempt_id, "verified")}
-                            className="rounded-lg border border-[#2f6b4f] px-2 py-1 text-xs font-bold text-[#1f4d38]"
+                            className="min-h-11 rounded-lg border border-[#2f6b4f] px-3 py-1.5 text-xs font-bold text-[#1f4d38] sm:min-h-9"
                           >
                             Sah
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleAnnotate(row.attempt_id, "invalidated")}
-                            className="rounded-lg border border-[#b42318] px-2 py-1 text-xs font-bold text-[#b42318]"
+                            className="min-h-11 rounded-lg border border-[#b42318] px-3 py-1.5 text-xs font-bold text-[#b42318] sm:min-h-9"
                           >
                             Tidak Sah
                           </button>

@@ -220,7 +220,7 @@ export function AdminSchoolsClient({
       {/* Kartu Ringkasan Sekolah */}
       <section
         aria-label="Ringkasan Status Sekolah"
-        className="grid grid-cols-3 gap-3"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
       >
         <div className="rounded-2xl border border-[#d6cec1] bg-[#faf6ee] p-4">
           <p className="text-xs font-bold text-[#5b6760] uppercase">Total</p>

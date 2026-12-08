@@ -9,12 +9,36 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
     expect(spriteRes.status()).toBe(200);
     expect(spriteRes.headers()["content-type"] ?? "").toContain("image/svg+xml");
 
-    for (const route of ["/", "/ensiklopedia", "/jelajah-situs", "/media", "/kuis"]) {
+    for (const route of [
+      "/",
+      "/ensiklopedia",
+      "/jelajah-situs",
+      "/media",
+      "/kuis",
+      "/unduhan",
+    ]) {
       await page.goto(route);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth
       );
       expect(overflow, `Overflow horizontal terdeteksi di ${route}`).toBe(false);
+
+      if (route === "/unduhan" && (page.viewportSize()?.width ?? 1280) <= 600) {
+        const tableLayout = await page.evaluate(() => {
+          const wrapper = document.querySelector(".table-wrapper");
+          const caption = wrapper?.querySelector("caption");
+          if (!wrapper || !caption) return null;
+          return {
+            scrollW: wrapper.scrollWidth,
+            clientW: wrapper.clientWidth,
+            captionW: caption.getBoundingClientRect().width,
+            wrapperW: wrapper.getBoundingClientRect().width,
+          };
+        });
+        expect(tableLayout).not.toBeNull();
+        expect(tableLayout!.scrollW).toBeLessThanOrEqual(tableLayout!.clientW + 1);
+        expect(tableLayout!.captionW).toBeGreaterThanOrEqual(tableLayout!.wrapperW * 0.8);
+      }
 
       if (route === "/") {
         const nextSlideBtn = page.getByRole("button", {
@@ -412,6 +436,32 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
     );
     expect(overflowOverview, "Overflow horizontal terdeteksi di /admin").toBe(false);
 
+    if ((page.viewportSize()?.width ?? 1280) <= 600) {
+      const mobileTableAudit = await page.evaluate(() => {
+        const wrappers = [...document.querySelectorAll(".table-wrapper")];
+        return wrappers.map((w) => {
+          const cap = w.querySelector("caption");
+          const colTd = w.querySelector("td[colspan]");
+          return {
+            scrollH: w.scrollHeight,
+            clientH: w.clientHeight,
+            capW: cap ? cap.getBoundingClientRect().width : null,
+            wrapW: w.getBoundingClientRect().width,
+            colTdDisplay: colTd ? getComputedStyle(colTd).display : null,
+          };
+        });
+      });
+      for (const item of mobileTableAudit) {
+        expect(item.scrollH).toBeLessThanOrEqual(item.clientH + 4);
+        if (item.capW !== null) {
+          expect(item.capW).toBeGreaterThanOrEqual(item.wrapW * 0.8);
+        }
+        if (item.colTdDisplay !== null) {
+          expect(item.colTdDisplay).toBe("block");
+        }
+      }
+    }
+
     // Navigasi responsif: lewat popover Menu Admin di mobile-360, atau link sidebar langsung di desktop-1280
     const menuTrigger = page.getByRole("button", { name: /Menu Admin/i });
     if (await menuTrigger.isVisible()) {
@@ -433,6 +483,23 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth
     );
     expect(overflowKonten, "Overflow horizontal terdeteksi di /admin/konten").toBe(false);
+
+    if ((page.viewportSize()?.width ?? 1280) <= 600) {
+      const kontenTableAudit = await page.evaluate(() => {
+        const w = document.querySelector(".table-wrapper");
+        const cap = w?.querySelector("caption");
+        if (!w || !cap) return null;
+        return {
+          scrollH: w.scrollHeight,
+          clientH: w.clientHeight,
+          capW: cap.getBoundingClientRect().width,
+          wrapW: w.getBoundingClientRect().width,
+        };
+      });
+      expect(kontenTableAudit).not.toBeNull();
+      expect(kontenTableAudit!.scrollH).toBeLessThanOrEqual(kontenTableAudit!.clientH + 4);
+      expect(kontenTableAudit!.capW).toBeGreaterThanOrEqual(kontenTableAudit!.wrapW * 0.8);
+    }
 
     // Filter status 'draft' dan buka editor revisi terstruktur
     await page.getByLabel("Status Revisi").selectOption("draft");

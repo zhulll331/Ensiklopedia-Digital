@@ -93,6 +93,10 @@
     text-underline-offset: 0.2em;
   }
 
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+
   :where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 3px solid var(--brand-700);
     outline-offset: 3px;
@@ -330,13 +334,18 @@
     overflow: auto;
     max-inline-size: 100%;
     max-block-size: min(560px, 75dvh);
-    container-type: inline-size;
+    container: data-table / inline-size;
   }
 
   .responsive-results-table {
     inline-size: 100%;
     border-collapse: separate;
     border-spacing: 0;
+  }
+
+  .responsive-results-table caption {
+    caption-side: top;
+    text-align: start;
   }
 
   .responsive-results-table thead {
@@ -351,54 +360,6 @@
     inset-inline-start: 0;
     background-color: var(--surface);
     text-align: start;
-  }
-
-  @container (width < 600px) {
-    .responsive-results-table,
-    .responsive-results-table thead,
-    .responsive-results-table tbody,
-    .responsive-results-table tr,
-    .responsive-results-table th,
-    .responsive-results-table td {
-      display: block;
-    }
-
-    .responsive-results-table thead {
-      display: none;
-    }
-
-    .responsive-results-table tr {
-      margin-block-end: 1rem;
-      padding: 0.75rem;
-      border: 1px solid var(--stone-300);
-      border-radius: var(--radius-md);
-      background-color: var(--surface);
-    }
-
-    .responsive-results-table tbody th {
-      position: static;
-      padding-block-end: 0.5rem;
-      border-block-end: 1px solid var(--stone-100);
-    }
-
-    .responsive-results-table td {
-      padding-block: 0.35rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.5rem 0.75rem;
-    }
-
-    .responsive-results-table td::before {
-      content: attr(data-label) ": ";
-      font-weight: 700;
-      color: var(--ink-500);
-    }
-
-    .responsive-results-table td[colspan]::before {
-      content: none;
-    }
   }
 
   /* Breadcrumbs hierarkis & sidebar admin sesuai panduan breadcrumbs & navbar */
@@ -446,6 +407,115 @@
     margin-block-start: 0.5rem;
     overflow: auto;
     overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .table-wrapper {
+    max-block-size: none;
+    overflow: visible;
+    border-width: 0;
+    border-radius: 0;
+    background-color: transparent;
+    padding: 0;
+  }
+}
+
+@container data-table (inline-size < 600px) {
+  .responsive-results-table,
+  .responsive-results-table caption,
+  .responsive-results-table thead,
+  .responsive-results-table tbody,
+  .responsive-results-table tr,
+  .responsive-results-table th,
+  .responsive-results-table td {
+    display: block;
+    inline-size: 100%;
+  }
+
+  .responsive-results-table caption {
+    padding-inline: 0;
+    padding-block: 0 0.75rem;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .responsive-results-table thead {
+    display: none;
+  }
+
+  .responsive-results-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+
+  .responsive-results-table tr {
+    margin: 0;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--stone-300);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+    box-shadow: 0 1px 2px rgba(31, 42, 36, 0.04);
+  }
+
+  .responsive-results-table tbody th {
+    position: static;
+    padding-inline: 0;
+    padding-block: 0 0.625rem;
+    border-block-end: 1px solid var(--stone-100);
+    background-color: transparent;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .responsive-results-table td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding-inline: 0;
+    padding-block: 0.5rem;
+    border-block-start: 1px solid var(--stone-100);
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .responsive-results-table tbody tr > th + td {
+    border-block-start: 0;
+  }
+
+  .responsive-results-table td:last-child {
+    padding-block-end: 0;
+  }
+
+  .responsive-results-table td > :is(div, p, ul, ol, form) {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .responsive-results-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--ink-500);
+  }
+
+  .responsive-results-table td[colspan] {
+    display: block;
+    border-block-start: 0;
+    padding-inline: 0.25rem;
+    padding-block: 1rem;
+    text-align: center;
+  }
+
+  .responsive-results-table td[colspan]::before {
+    content: none;
   }
 }
 
