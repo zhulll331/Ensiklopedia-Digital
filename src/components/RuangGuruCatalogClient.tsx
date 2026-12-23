@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Clock, FileText } from "@/components/icons";
 import type { SampleResourceItem } from "@/modules/content/sample-data";
+import {
+  MotionStaggerGrid,
+  MotionStaggerItem,
+} from "./MotionPrimitives";
 
 function RuangGuruUrlSync({
   onSync,
@@ -79,11 +83,11 @@ export function RuangGuruCatalogClient({
         </button>
       </nav>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <MotionStaggerGrid className="grid gap-6 md:grid-cols-2">
         {filteredResources.map((item) => (
+          <MotionStaggerItem key={item.id} interactive className="h-full">
           <article
-            key={item.id}
-            className="space-y-4 rounded-[24px] border border-[#d6cec1] bg-white p-6"
+            className="h-full space-y-4 rounded-[24px] border border-[#d6cec1] bg-white p-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
               <span className="rounded-full bg-[#d8eef0] px-3 py-1 text-[#0e6f7a]">
@@ -125,8 +129,9 @@ export function RuangGuruCatalogClient({
               </Link>
             </div>
           </article>
+          </MotionStaggerItem>
         ))}
-      </div>
+      </MotionStaggerGrid>
     </>
   );
 }

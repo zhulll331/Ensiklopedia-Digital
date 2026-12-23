@@ -141,9 +141,10 @@ export function Navbar({
 
           <Link
             href="/tugas"
-            className="hidden min-h-11 items-center justify-center rounded-full bg-[#faf6ee] px-5 py-2 text-sm font-extrabold text-[#1f4d38] no-underline shadow-md transition hover:bg-white sm:inline-flex"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#faf6ee] px-3.5 py-2 text-xs font-extrabold text-[#1f4d38] no-underline shadow-md transition hover:bg-white sm:px-5 sm:text-sm"
           >
-            Masuk Tugas
+            <span className="sm:hidden">Tugas</span>
+            <span className="hidden sm:inline">Masuk Tugas</span>
           </Link>
 
           <button
@@ -168,12 +169,15 @@ export function Navbar({
             aria-label="Menu seluler"
             className="w-full border-t border-white/20 pt-3 pb-2 lg:hidden"
           >
+            <p className="px-4 pb-1 text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase">
+              Menu Lainnya
+            </p>
             <ul className="flex list-none flex-col gap-1 p-0">
-              {NAV_ITEMS.map((item) => {
+              {NAV_ITEMS.filter(
+                (item) => item.href === "/ruang-guru" || item.href === "/tentang"
+              ).map((item) => {
                 const active =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  pathname === item.href || pathname.startsWith(`${item.href}/`);
                 const isPending =
                   pendingPath !== null && pendingPath === item.href;
                 return (
@@ -201,6 +205,25 @@ export function Navbar({
                   </li>
                 );
               })}
+              <li>
+                <Link
+                  href="/unduhan"
+                  onClick={(e) => handleNavClick(e, "/unduhan", true)}
+                  aria-current={pathname === "/unduhan" ? "page" : undefined}
+                  className="flex min-h-12 items-center rounded-xl px-4 py-2 font-semibold text-white/90 no-underline hover:bg-white/12 hover:text-white"
+                >
+                  Pusat Unduhan
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/guru"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex min-h-12 items-center rounded-xl px-4 py-2 font-semibold text-white/90 no-underline hover:bg-white/12 hover:text-white"
+                >
+                  Portal Guru
+                </Link>
+              </li>
               <li className="pt-2">
                 <Link
                   href="/tugas"

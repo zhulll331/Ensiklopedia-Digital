@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import {
   PublicMainContent,
   PublicNavigationShell,
 } from "@/components/PublicNavigationShell";
+import { SmoothScrollProvider } from "@/components/SmoothScrollProvider";
 import { getPublicSiteSettingsAsync } from "@/modules/admin/ops-service";
 
 export default async function PublicLayout({
@@ -30,17 +32,21 @@ export default async function PublicLayout({
         <div className="absolute top-52 left-1/3 h-60 w-60 rounded-full bg-[#2aa3ad]/20 blur-3xl" />
       </div>
 
-      <PublicNavigationShell>
-        <Navbar customLogoUrl={settings.site_logo_url} />
+      <SmoothScrollProvider>
+        <PublicNavigationShell>
+          <Navbar customLogoUrl={settings.site_logo_url} />
 
-        <PublicMainContent>{children}</PublicMainContent>
-      </PublicNavigationShell>
+          <PublicMainContent>{children}</PublicMainContent>
 
-      <Footer
-        customLogoUrl={settings.site_logo_url}
-        contactOrgName={settings.contact_org_name}
-        contactEmail={settings.contact_email}
-      />
+          <Footer
+            customLogoUrl={settings.site_logo_url}
+            contactOrgName={settings.contact_org_name}
+            contactEmail={settings.contact_email}
+          />
+
+          <MobileBottomNav />
+        </PublicNavigationShell>
+      </SmoothScrollProvider>
     </div>
   );
 }

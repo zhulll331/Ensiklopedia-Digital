@@ -3,7 +3,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 
 /**
- * Daftar 68 ikon EDMB (peta komponen semantik -> ID simbol Flaticon UIcons).
+ * Daftar 69 ikon EDMB (peta komponen semantik -> ID simbol Flaticon UIcons).
  * Seluruh glyph diekstrak dari paket devDependency `@flaticon/flaticon-uicons`
  * menjadi satu sprite SVG same-origin `public/icons/flaticon-uicons.svg`.
  */
@@ -44,6 +44,7 @@ export const ICON_EXTRACTION_MAP = [
   { exportName: "Filter", style: "rr", icon: "filter" },
   { exportName: "GraduationCap", style: "rr", icon: "graduation-cap" },
   { exportName: "HelpCircle", style: "rr", icon: "quiz-alt" },
+  { exportName: "Home", style: "rr", icon: "home" },
   { exportName: "Image", style: "rr", icon: "picture" },
   { exportName: "KeyRound", style: "rr", icon: "key" },
   { exportName: "LayoutDashboard", style: "rr", icon: "apps" },

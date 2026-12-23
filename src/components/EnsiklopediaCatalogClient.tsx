@@ -10,6 +10,10 @@ import {
   shouldSkipImageOptimization,
 } from "@/modules/content/media-helpers";
 import type { SampleChapterDetail } from "@/modules/content/sample-data";
+import {
+  MotionStaggerGrid,
+  MotionStaggerItem,
+} from "./MotionPrimitives";
 
 function EnsiklopediaUrlSync({
   onSync,
@@ -153,14 +157,15 @@ export function EnsiklopediaCatalogClient({
           </div>
         </section>
       ) : (
-        <section aria-label="Daftar bab buku digital" className="grid gap-5 md:grid-cols-3">
+        <section aria-label="Daftar bab buku digital">
+          <MotionStaggerGrid className="grid gap-5 md:grid-cols-3">
           {filteredChapters.map((chap) => {
             const cover =
               chap.cover_media ?? getDefaultChapterCover(chap.slug, chap.title);
             return (
+              <MotionStaggerItem key={chap.id} interactive className="h-full">
               <article
-                key={chap.id}
-                className="flex flex-col overflow-hidden rounded-[24px] border border-[#d6cec1] bg-white shadow-sm"
+                className="flex h-full flex-col overflow-hidden rounded-[24px] border border-[#d6cec1] bg-white shadow-sm"
               >
                 <div className="relative aspect-[4/3] border-b border-[#efeae2] bg-[#faf6ee]">
                   <Image
@@ -212,8 +217,10 @@ export function EnsiklopediaCatalogClient({
                   </div>
                 </div>
               </article>
+              </MotionStaggerItem>
             );
           })}
+          </MotionStaggerGrid>
         </section>
       )}
     </>

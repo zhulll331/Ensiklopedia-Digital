@@ -21,7 +21,7 @@ function walkSrcFiles(dir: string): string[] {
 }
 
 describe("Migrasi Ikon Flaticon UIcons (Same-Origin SVG Sprite)", () => {
-  it("sprite SVG berisi seluruh 68 simbol Flaticon dengan viewBox & currentColor valid serta aman CSP", () => {
+  it("sprite SVG berisi seluruh 69 simbol Flaticon dengan viewBox & currentColor valid serta aman CSP", () => {
     const spritePath = path.join(
       process.cwd(),
       "public",
@@ -41,11 +41,11 @@ describe("Migrasi Ikon Flaticon UIcons (Same-Origin SVG Sprite)", () => {
         /<symbol id="([^"]+)" viewBox="-8 -8 316 316"><path fill="currentColor" d="([^"]+)"\/><\/symbol>/g
       ),
     ];
-    expect(symbolMatches.length).toBe(68);
-    expect(FLATICON_ICON_IDS.length).toBe(68);
+    expect(symbolMatches.length).toBe(69);
+    expect(FLATICON_ICON_IDS.length).toBe(69);
 
     const extractedIds = symbolMatches.map((m) => m[1]);
-    expect(new Set(extractedIds).size).toBe(68);
+    expect(new Set(extractedIds).size).toBe(69);
     for (const id of FLATICON_ICON_IDS) {
       expect(extractedIds).toContain(id);
     }
@@ -55,7 +55,7 @@ describe("Migrasi Ikon Flaticon UIcons (Same-Origin SVG Sprite)", () => {
     }
   });
 
-  it("barrel @/components/icons mengekspor seluruh 68 komponen semantik", () => {
+  it("barrel @/components/icons mengekspor seluruh 69 komponen semantik", () => {
     const expectedExports = [
       "AlertCircle",
       "AlertTriangle",
@@ -89,6 +89,7 @@ describe("Migrasi Ikon Flaticon UIcons (Same-Origin SVG Sprite)", () => {
       "Filter",
       "GraduationCap",
       "HelpCircle",
+      "Home",
       "Image",
       "KeyRound",
       "LayoutDashboard",
@@ -126,7 +127,7 @@ describe("Migrasi Ikon Flaticon UIcons (Same-Origin SVG Sprite)", () => {
       "X",
       "XCircle",
     ];
-    expect(expectedExports.length).toBe(68);
+    expect(expectedExports.length).toBe(69);
     for (const name of expectedExports) {
       expect(typeof IconsBarrel[name as keyof typeof IconsBarrel]).toBe(
         "function"

@@ -9,6 +9,11 @@ import {
 } from "@/components/icons";
 import { HeroCarouselClient } from "@/components/HeroCarouselClient";
 import {
+  MotionReveal,
+  MotionStaggerGrid,
+  MotionStaggerItem,
+} from "@/components/MotionPrimitives";
+import {
   parseFeatureCardsSetting,
   parseHeroSlidesSetting,
   parseHomeAboutMediaSetting,
@@ -82,40 +87,42 @@ export default async function HomePage() {
             <h2 id="heading-modul" className="visually-hidden">
               Menu Utama Pembelajaran
             </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <MotionStaggerGrid className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {featureCards.map((card) => {
                 const style = FEATURE_CARD_STYLES[card.icon_key];
                 const Icon = style.icon;
                 return (
-                  <Link
-                    key={card.id}
-                    href={card.href}
-                    className="card-feature rounded-2xl border border-white/70 bg-white/85 shadow-lg backdrop-blur-md"
-                  >
-                    <div
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${style.iconBg} ${style.iconColor}`}
+                  <MotionStaggerItem key={card.id} interactive className="h-full">
+                    <Link
+                      href={card.href}
+                      className="card-feature h-full rounded-2xl border border-white/70 bg-white/85 shadow-lg backdrop-blur-md"
                     >
-                      <Icon size={22} aria-hidden="true" />
-                    </div>
-                    <h3
-                      className={`text-base font-bold sm:text-lg ${style.accentText}`}
-                    >
-                      {card.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-[#3a4640]">
-                      {card.description}
-                    </p>
-                    <span className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-bold text-[#1f4d38]">
-                      Buka
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </span>
-                  </Link>
+                      <div
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${style.iconBg} ${style.iconColor}`}
+                      >
+                        <Icon size={22} aria-hidden="true" />
+                      </div>
+                      <h3
+                        className={`text-base font-bold sm:text-lg ${style.accentText}`}
+                      >
+                        {card.title}
+                      </h3>
+                      <p className="text-sm leading-relaxed text-[#3a4640]">
+                        {card.description}
+                      </p>
+                      <span className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-bold text-[#1f4d38]">
+                        Buka
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </MotionStaggerItem>
                 );
               })}
-            </div>
+            </MotionStaggerGrid>
           </section>
 
           {/* Tentang EDMB + Statistik Dinamis */}
+          <MotionReveal>
           <section
             aria-labelledby="heading-tentang"
             className="mt-10 grid items-center gap-6 rounded-[24px] border border-[#d6cec1] bg-white/90 p-6 sm:p-8 lg:grid-cols-12"
@@ -188,8 +195,10 @@ export default async function HomePage() {
           </div>
         ) : null}
       </section>
+      </MotionReveal>
 
       {/* Pilih Kelasmu */}
+      <MotionReveal delay={0.05}>
       <section
         aria-labelledby="heading-kelas"
         className="mt-8 rounded-[24px] border border-[#d6cec1] bg-white/90 p-6 sm:p-8"
@@ -213,6 +222,7 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      </MotionReveal>
         </div>
       </div>
     </div>

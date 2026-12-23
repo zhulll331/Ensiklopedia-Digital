@@ -23,6 +23,27 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
       );
       expect(overflow, `Overflow horizontal terdeteksi di ${route}`).toBe(false);
 
+      const bottomNav = page.getByRole("navigation", {
+        name: "Navigasi bawah seluler",
+      });
+      const viewportW = page.viewportSize()?.width ?? 1280;
+      if (viewportW < 1024) {
+        await expect(bottomNav).toBeVisible();
+        if (
+          route === "/" ||
+          route === "/ensiklopedia" ||
+          route === "/jelajah-situs" ||
+          route === "/media" ||
+          route === "/kuis"
+        ) {
+          await expect(
+            bottomNav.locator(`a[href="${route}"][aria-current="page"]`)
+          ).toBeVisible();
+        }
+      } else {
+        await expect(bottomNav).toBeHidden();
+      }
+
       if (route === "/unduhan" && (page.viewportSize()?.width ?? 1280) <= 600) {
         const tableLayout = await page.evaluate(() => {
           const wrapper = document.querySelector(".table-wrapper");
@@ -64,10 +85,10 @@ test.describe("Alur Inti EDMB & Keamanan Browser", () => {
         );
 
         await expect(
-          page.locator('use[href="/icons/flaticon-uicons.svg#fi-rr-map-location-track"]')
+          page.locator('main use[href="/icons/flaticon-uicons.svg#fi-rr-map-location-track"]')
         ).toBeAttached();
         await expect(
-          page.locator('use[href="/icons/flaticon-uicons.svg#fi-rr-book-open-cover"]')
+          page.locator('main use[href="/icons/flaticon-uicons.svg#fi-rr-book-open-cover"]')
         ).toBeAttached();
         await expect(
           page.locator("footer").getByRole("link", { name: "Flaticon" })

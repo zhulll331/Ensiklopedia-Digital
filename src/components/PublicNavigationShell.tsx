@@ -16,6 +16,7 @@ import {
   SkeletonCatalogPage,
   SkeletonHeroPage,
 } from "@/components/Skeletons";
+import { MotionPageTransition } from "@/components/MotionPrimitives";
 
 interface PendingNavState {
   targetPath: string;
@@ -243,7 +244,11 @@ export function PublicMainContent({
       onClick={handleMainClick}
       className="flex-1"
     >
-      {pendingPath ? renderPublicSkeletonForPath(pendingPath) : children}
+      {pendingPath ? (
+        renderPublicSkeletonForPath(pendingPath)
+      ) : (
+        <MotionPageTransition>{children}</MotionPageTransition>
+      )}
     </main>
   );
 }

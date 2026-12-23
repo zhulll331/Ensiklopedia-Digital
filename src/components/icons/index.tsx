@@ -126,6 +126,7 @@ export const HelpCircle = createFlaticonIcon(
   "fi-rr-quiz-alt",
   "FlaticonHelpCircle"
 );
+export const Home = createFlaticonIcon("fi-rr-home", "FlaticonHome");
 export const Image = createFlaticonIcon("fi-rr-picture", "FlaticonImage");
 export const KeyRound = createFlaticonIcon("fi-rr-key", "FlaticonKeyRound");
 export const LayoutDashboard = createFlaticonIcon(

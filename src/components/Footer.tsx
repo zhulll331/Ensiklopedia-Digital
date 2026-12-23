@@ -14,7 +14,7 @@ export function Footer({
   contactEmail = "[Email Kontak Privasi — belum diisi]",
 }: FooterProps = {}) {
   return (
-    <footer className="mt-16 bg-[#26231f] text-[#f3ede2]">
+    <footer className="mt-16 bg-[#26231f] pb-24 text-[#f3ede2] lg:pb-0">
       <div className="mx-auto max-w-[75rem] px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-3">
           <div className="space-y-3">

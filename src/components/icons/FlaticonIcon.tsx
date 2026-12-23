@@ -35,6 +35,7 @@ export const FLATICON_ICON_IDS = [
   "fi-rr-filter",
   "fi-rr-graduation-cap",
   "fi-rr-quiz-alt",
+  "fi-rr-home",
   "fi-rr-picture",
   "fi-rr-key",
   "fi-rr-apps",
